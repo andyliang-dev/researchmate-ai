@@ -1,0 +1,246 @@
+
+import {
+  BrainCircuit,
+  MessageSquarePlus,
+  Library,
+  Folder,
+  GitCompareArrows,
+  Plus,
+  Settings,
+  UserRound,
+  X,
+  MessageSquare,
+} from 'lucide-react'
+
+import './sidebar.css'
+
+export type SidebarSection =
+  | 'chat'
+  | 'documents'
+  | 'projects'
+  | 'comparison'
+  | 'settings'
+
+export type RecentChat = {
+  id: string
+  title: string
+}
+
+type SidebarProps = {
+  activeSection?: SidebarSection
+  recentChats?: RecentChat[]
+  activeChatId?: string
+  isMobileOpen?: boolean
+
+  onNavigate?: (section: SidebarSection) => void
+  onNewChat?: () => void
+  onSelectChat?: (chatId: string) => void
+  onClose?: () => void
+}
+
+const navigationItems = [
+  {
+    id: 'chat',
+    label: 'New Chat',
+    icon: MessageSquarePlus,
+  },
+  {
+    id: 'documents',
+    label: 'Documents',
+    icon: Library,
+  },
+  {
+    id: 'projects',
+    label: 'Research Projects',
+    icon: Folder,
+  },
+  {
+    id: 'comparison',
+    label: 'Compare Papers',
+    icon: GitCompareArrows,
+  },
+] as const
+
+function Sidebar({
+  activeSection = 'chat',
+  recentChats = [],
+  activeChatId,
+  isMobileOpen = false,
+  onNavigate,
+  onNewChat,
+  onSelectChat,
+  onClose,
+}: SidebarProps) {
+  const handleNavigate = (section: SidebarSection) => {
+    onNavigate?.(section)
+    onClose?.()
+  }
+
+  const handleNewChat = () => {
+    onNewChat?.()
+    handleNavigate('chat')
+  }
+
+  const handleSelectChat = (chatId: string) => {
+    onSelectChat?.(chatId)
+    handleNavigate('chat')
+  }
+
+  return (
+    <>
+      {/* Mobile backdrop */}
+      <button
+        className={`sidebar-backdrop ${
+          isMobileOpen ? 'sidebar-backdrop--visible' : ''
+        }`}
+        type="button"
+        aria-label="Close navigation menu"
+        onClick={onClose}
+        tabIndex={isMobileOpen ? 0 : -1}
+      />
+
+      <aside
+        className="sidebar"
+        data-open={isMobileOpen}
+        aria-label="Main navigation"
+        aria-hidden={!isMobileOpen && undefined}
+      >
+        {/* Brand */}
+        <div className="sidebar__header">
+          <div className="sidebar__brand">
+            <div className="sidebar__brand-icon">
+              <BrainCircuit size={21} strokeWidth={1.8} />
+            </div>
+
+            <span className="sidebar__brand-name">
+              ResearchMate
+            </span>
+          </div>
+
+          <button
+            className="sidebar__mobile-close"
+            type="button"
+            aria-label="Close sidebar"
+            onClick={onClose}
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        {/* Main navigation */}
+        <nav className="sidebar__navigation">
+          <p className="sidebar__section-label">
+            WORKSPACE
+          </p>
+
+          <div className="sidebar__nav-items">
+            {navigationItems.map((item) => {
+              const Icon = item.icon
+              const isActive = activeSection === item.id
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="sidebar__nav-item"
+                  data-active={isActive}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => handleNavigate(item.id)}
+                >
+                  <Icon size={18} strokeWidth={1.8} />
+                  <span>{item.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </nav>
+
+        {/* Recent conversations */}
+        <section className="sidebar__recent">
+          <div className="sidebar__recent-header">
+            <p className="sidebar__section-label">
+              RECENT CHATS
+            </p>
+
+            <button
+              className="sidebar__icon-button"
+              type="button"
+              aria-label="Start a new chat"
+              title="New chat"
+              onClick={handleNewChat}
+            >
+              <Plus size={17} />
+            </button>
+          </div>
+
+          <div className="sidebar__recent-list">
+            {recentChats.length > 0 ? (
+              recentChats.map((chat) => {
+                const isActive = activeChatId === chat.id
+
+                return (
+                  <button
+                    key={chat.id}
+                    type="button"
+                    className="sidebar__chat-item"
+                    data-active={isActive}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => handleSelectChat(chat.id)}
+                    disabled={!onSelectChat}
+                    title={chat.title}
+                  >
+                    <MessageSquare
+                      size={16}
+                      strokeWidth={1.7}
+                    />
+
+                    <span>{chat.title}</span>
+                  </button>
+                )
+              })
+            ) : (
+              <p className="sidebar__empty-state">
+                Your recent conversations will appear here.
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Bottom navigation */}
+        <div className="sidebar__footer">
+          <button
+            type="button"
+            className="sidebar__nav-item"
+            data-active={activeSection === 'settings'}
+            aria-current={
+              activeSection === 'settings' ? 'page' : undefined
+            }
+            onClick={() => handleNavigate('settings')}
+          >
+            <Settings size={18} strokeWidth={1.8} />
+            <span>Settings</span>
+          </button>
+
+          {/* User profile placeholder */}
+          <div className="sidebar__profile">
+            <div className="sidebar__avatar">
+              <UserRound size={18} />
+            </div>
+
+            <div className="sidebar__profile-info">
+              <span className="sidebar__profile-name">
+                Your Account
+              </span>
+
+              <span className="sidebar__profile-caption">
+                Account settings
+              </span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </>
+  )
+}
+
+export default Sidebar

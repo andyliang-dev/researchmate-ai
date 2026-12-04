@@ -1,0 +1,192 @@
+
+/* ========================================
+   RESEARCHMATE AI — DESIGN TOKENS
+   Theme: Cosmic Indigo
+   ======================================== */
+
+
+/* ----------------------------------------
+   1. COLOUR PALETTE
+   ---------------------------------------- */
+
+:root {
+
+  /* Backgrounds */
+  --color-background: #0B0D17;
+  --color-background-secondary: #101321;
+
+  /* Surfaces */
+  --color-surface: #15192A;
+  --color-surface-elevated: #1B2033;
+  --color-surface-hover: #222840;
+
+  /* Text */
+  --color-text-primary: #F2F1FA;
+  --color-text-secondary: #A2A3BA;
+  --color-text-muted: #74778F;
+
+  /* Primary accent — Violet */
+  --color-primary: #9185F7;
+  --color-primary-hover: #A197FF;
+  --color-primary-muted: #6E63CC;
+
+  /* Secondary accent — Blue */
+  --color-accent-blue: #76A9F8;
+  --color-accent-blue-muted: #527EC5;
+
+  /* Ambient lighting */
+  --color-glow-violet: rgba(145, 133, 247, 0.16);
+  --color-glow-blue: rgba(118, 169, 248, 0.12);
+
+  /* Borders */
+  --color-border: rgba(178, 181, 220, 0.12);
+  --color-border-hover: rgba(178, 181, 220, 0.22);
+  --color-border-focus: rgba(145, 133, 247, 0.65);
+
+  /* Semantic colours */
+  --color-success: #65C99A;
+  --color-warning: #E8B96B;
+  --color-error: #EF777F;
+  --color-info: #76A9F8;
+}
+
+
+/* ----------------------------------------
+   2. TYPOGRAPHY
+   ---------------------------------------- */
+
+:root {
+
+  /* Font families */
+  --font-primary: "Geist Variable", "Inter", sans-serif;
+  --font-monospace: "Geist Mono Variable", monospace;
+
+  /* Font sizes */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+
+  /* Font weights */
+  --font-regular: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* Line heights */
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.7;
+
+  /* Letter spacing */
+  --tracking-tight: -0.035em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.025em;
+}
+
+
+/* ----------------------------------------
+   3. SPACING
+   ---------------------------------------- */
+
+:root {
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+}
+
+
+/* ----------------------------------------
+   4. BORDER RADIUS
+   ---------------------------------------- */
+
+:root {
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+}
+
+
+/* ----------------------------------------
+   5. SHADOWS & DEPTH
+   ---------------------------------------- */
+
+:root {
+
+  /* Neutral depth */
+  --shadow-sm:
+    0 2px 8px rgba(0, 0, 0, 0.18);
+
+  --shadow-md:
+    0 8px 24px rgba(0, 0, 0, 0.25);
+
+  --shadow-lg:
+    0 16px 48px rgba(0, 0, 0, 0.35);
+
+  /* Illuminated surfaces */
+  --shadow-glow-violet:
+    0 0 24px rgba(145, 133, 247, 0.12);
+
+  --shadow-glow-blue:
+    0 0 24px rgba(118, 169, 248, 0.10);
+
+  /* Focus */
+  --shadow-focus:
+    0 0 0 3px rgba(145, 133, 247, 0.20);
+}
+
+
+/* ----------------------------------------
+   6. TRANSITIONS & MOTION
+   ---------------------------------------- */
+
+:root {
+
+  /* Durations */
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --duration-slow: 350ms;
+
+  /* Easing */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Reusable transitions */
+  --transition-fast:
+    150ms var(--ease-standard);
+
+  --transition-normal:
+    220ms var(--ease-standard);
+
+  --transition-smooth:
+    350ms var(--ease-smooth);
+}
+
+
+/* ----------------------------------------
+   7. LAYOUT
+   ---------------------------------------- */
+
+:root {
+
+  --sidebar-width: 260px;
+  --topbar-height: 64px;
+
+  --content-max-width: 1100px;
+}

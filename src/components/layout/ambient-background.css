@@ -1,0 +1,126 @@
+
+/* ========================================
+   RESEARCHMATE AI — AMBIENT BACKGROUND
+   Theme: Cosmic Indigo
+   ======================================== */
+
+
+/* ----------------------------------------
+   1. BACKGROUND CONTAINER
+   ---------------------------------------- */
+
+.ambient-background {
+  position: fixed;
+  inset: 0;
+
+  z-index: -1;
+  overflow: hidden;
+
+  pointer-events: none;
+
+  background: var(--color-background);
+}
+
+
+/* ----------------------------------------
+   2. SHARED GLOW STYLING
+   ---------------------------------------- */
+
+.ambient-background__glow {
+  position: absolute;
+
+  border-radius: 50%;
+
+  filter: blur(100px);
+
+  will-change: transform;
+
+  animation: ambient-drift 20s ease-in-out infinite;
+}
+
+
+/* ----------------------------------------
+   3. VIOLET LIGHT SOURCE
+   ---------------------------------------- */
+
+.ambient-background__glow--violet {
+  width: min(75vw, 950px);
+  aspect-ratio: 1;
+
+  top: -45%;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  background: radial-gradient(
+    circle,
+    var(--color-glow-violet) 0%,
+    transparent 70%
+  );
+}
+
+
+/* ----------------------------------------
+   4. BLUE LIGHT SOURCE
+   ---------------------------------------- */
+
+.ambient-background__glow--blue {
+  width: min(65vw, 800px);
+  aspect-ratio: 1;
+
+  top: -25%;
+  right: -20%;
+
+  background: radial-gradient(
+    circle,
+    var(--color-glow-blue) 0%,
+    transparent 70%
+  );
+
+  animation-delay: -10s;
+}
+
+
+/* ----------------------------------------
+   5. WELCOME SCREEN
+   ---------------------------------------- */
+
+/* Slightly stronger atmospheric lighting */
+
+.ambient-background[data-variant="welcome"] {
+  --ambient-intensity: 1;
+}
+
+
+/* ----------------------------------------
+   6. RESEARCH WORKSPACE
+   ---------------------------------------- */
+
+/* More restrained lighting for focused work */
+
+.ambient-background[data-variant="workspace"] {
+  --ambient-intensity: 0.55;
+}
+
+.ambient-background[data-variant="workspace"] 
+.ambient-background__glow {
+  opacity: var(--ambient-intensity);
+}
+
+
+/* ----------------------------------------
+   7. RESPONSIVE ADJUSTMENTS
+   ---------------------------------------- */
+
+@media (max-width: 768px) {
+  .ambient-background__glow--violet {
+    width: 110vw;
+    top: -30%;
+  }
+
+  .ambient-background__glow--blue {
+    width: 90vw;
+    top: -15%;
+    right: -40%;
+  }
+}

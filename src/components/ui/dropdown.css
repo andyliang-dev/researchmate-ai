@@ -1,0 +1,302 @@
+
+/* ========================================
+   RESEARCHMATE AI — DROPDOWN
+   Theme: Cosmic Indigo
+   ======================================== */
+
+
+/* ----------------------------------------
+   1. DROPDOWN CONTAINER
+   ---------------------------------------- */
+
+.ui-dropdown {
+  position: relative;
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+}
+
+
+/* ----------------------------------------
+   2. TRIGGER
+   ---------------------------------------- */
+
+.ui-dropdown__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+
+  min-width: 0;
+
+  color: inherit;
+
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+
+  font: inherit;
+  cursor: pointer;
+
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.ui-dropdown__trigger:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.ui-dropdown__trigger:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.ui-dropdown__trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ui-dropdown__trigger-content {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+
+/* ----------------------------------------
+   3. CHEVRON
+   ---------------------------------------- */
+
+.ui-dropdown__chevron {
+  flex-shrink: 0;
+
+  color: var(--color-text-muted);
+
+  transition:
+    transform var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.ui-dropdown__chevron--open {
+  transform: rotate(180deg);
+}
+
+
+/* ----------------------------------------
+   4. MENU PANEL
+   ---------------------------------------- */
+
+.ui-dropdown__menu {
+  position: absolute;
+  z-index: 100;
+
+  display: flex;
+  flex-direction: column;
+
+  min-width: 190px;
+  max-width: min(280px, calc(100vw - 32px));
+  max-height: min(360px, 70vh);
+
+  padding: var(--space-1);
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  background: var(--color-surface-raised);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.38),
+    0 0 24px rgba(145, 133, 247, 0.05);
+
+  animation: ui-dropdown-in 140ms ease-out;
+}
+
+
+/* ----------------------------------------
+   5. MENU POSITIONING
+   ---------------------------------------- */
+
+.ui-dropdown__menu--bottom {
+  top: calc(100% + var(--space-2));
+}
+
+.ui-dropdown__menu--top {
+  bottom: calc(100% + var(--space-2));
+}
+
+.ui-dropdown__menu--start {
+  left: 0;
+}
+
+.ui-dropdown__menu--end {
+  right: 0;
+}
+
+
+/* ----------------------------------------
+   6. MENU ITEMS
+   ---------------------------------------- */
+
+.ui-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  width: 100%;
+  min-height: 36px;
+
+  padding: var(--space-2) var(--space-3);
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+
+  font-family: var(--font-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.ui-dropdown__item:hover:not(:disabled),
+.ui-dropdown__item:focus-visible {
+  color: var(--color-text-primary);
+  background: var(--color-surface-hover);
+
+  outline: none;
+}
+
+.ui-dropdown__item:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+
+.ui-dropdown__item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+
+/* ----------------------------------------
+   7. ITEM ICONS AND LABELS
+   ---------------------------------------- */
+
+.ui-dropdown__item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 18px;
+  height: 18px;
+
+  color: var(--color-text-muted);
+}
+
+.ui-dropdown__item-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ui-dropdown__item-label {
+  flex: 1;
+  min-width: 0;
+}
+
+
+/* ----------------------------------------
+   8. SELECTED ITEM
+   ---------------------------------------- */
+
+.ui-dropdown__item--selected {
+  color: var(--color-primary-hover);
+}
+
+.ui-dropdown__item--selected .ui-dropdown__item-icon {
+  color: var(--color-primary);
+}
+
+.ui-dropdown__item-check {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+
+/* ----------------------------------------
+   9. DESTRUCTIVE ITEM
+   ---------------------------------------- */
+
+.ui-dropdown__item--danger {
+  color: var(--color-error);
+}
+
+.ui-dropdown__item--danger .ui-dropdown__item-icon {
+  color: var(--color-error);
+}
+
+.ui-dropdown__item--danger:hover:not(:disabled),
+.ui-dropdown__item--danger:focus-visible {
+  color: var(--color-error);
+  background: rgba(239, 68, 68, 0.09);
+}
+
+
+/* ----------------------------------------
+   10. SEPARATOR
+   ---------------------------------------- */
+
+.ui-dropdown__separator {
+  height: 1px;
+  flex-shrink: 0;
+
+  margin: var(--space-1) var(--space-2);
+
+  background: var(--color-border);
+}
+
+
+/* ----------------------------------------
+   11. ANIMATION
+   ---------------------------------------- */
+
+@keyframes ui-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+
+/* ----------------------------------------
+   12. REDUCED MOTION
+   ---------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-dropdown__trigger,
+  .ui-dropdown__chevron,
+  .ui-dropdown__item {
+    transition: none;
+  }
+
+  .ui-dropdown__menu {
+    animation: none;
+  }
+}

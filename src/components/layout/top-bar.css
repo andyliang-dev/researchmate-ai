@@ -1,0 +1,324 @@
+
+/* ========================================
+   RESEARCHMATE AI — TOP BAR
+   Theme: Cosmic Indigo
+   ======================================== */
+
+
+/* ----------------------------------------
+   1. TOP BAR CONTAINER
+   ---------------------------------------- */
+
+.top-bar {
+  position: sticky;
+  top: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  width: 100%;
+  height: var(--topbar-height);
+  min-height: var(--topbar-height);
+
+  padding: 0 var(--space-6);
+
+  background: rgba(13, 16, 29, 0.72);
+
+  border-bottom: 1px solid var(--color-border);
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  z-index: 20;
+}
+
+
+/* ----------------------------------------
+   2. LEFT SIDE
+   ---------------------------------------- */
+
+.top-bar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  min-width: 0;
+}
+
+
+/* ----------------------------------------
+   3. BREADCRUMB NAVIGATION
+   ---------------------------------------- */
+
+.top-bar__breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.top-bar__breadcrumb-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  min-width: 0;
+}
+
+.top-bar__breadcrumb-separator {
+  flex-shrink: 0;
+
+  color: var(--color-text-muted);
+  opacity: 0.65;
+}
+
+.top-bar__breadcrumb-link {
+  overflow: hidden;
+
+  padding: 4px 2px;
+
+  color: var(--color-text-muted);
+
+  background: transparent;
+  border: none;
+
+  font-family: var(--font-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  cursor: pointer;
+
+  transition: color var(--transition-fast);
+}
+
+.top-bar__breadcrumb-link:hover {
+  color: var(--color-text-primary);
+}
+
+.top-bar__breadcrumb-current {
+  overflow: hidden;
+
+  color: var(--color-text-primary);
+
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+
+/* ----------------------------------------
+   4. RIGHT-SIDE ACTIONS
+   ---------------------------------------- */
+
+.top-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  flex-shrink: 0;
+}
+
+
+/* Shared action button */
+
+.top-bar__action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+
+  min-height: 36px;
+
+  padding: 0 var(--space-3);
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+
+  font-family: var(--font-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+
+  cursor: pointer;
+
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.top-bar__action-button:hover:not(:disabled) {
+  color: var(--color-text-primary);
+
+  background: rgba(255, 255, 255, 0.045);
+  border-color: var(--color-border);
+}
+
+
+/* ----------------------------------------
+   5. UPLOAD BUTTON
+   ---------------------------------------- */
+
+.top-bar__upload-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+
+  min-height: 36px;
+
+  margin-left: var(--space-1);
+  padding: 0 var(--space-4);
+
+  color: var(--color-text-primary);
+
+  background: rgba(145, 133, 247, 0.15);
+
+  border: 1px solid rgba(145, 133, 247, 0.28);
+  border-radius: var(--radius-md);
+
+  font-family: var(--font-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+
+  cursor: pointer;
+
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.top-bar__upload-button:hover:not(:disabled) {
+  background: rgba(145, 133, 247, 0.23);
+
+  border-color: rgba(145, 133, 247, 0.45);
+
+  box-shadow: var(--shadow-glow-violet);
+}
+
+
+/* ----------------------------------------
+   6. MOBILE MENU BUTTON
+   ---------------------------------------- */
+
+.top-bar__menu-button {
+  display: none;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 36px;
+  height: 36px;
+
+  flex-shrink: 0;
+
+  color: var(--color-text-secondary);
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+
+  cursor: pointer;
+
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.top-bar__menu-button:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+
+/* ----------------------------------------
+   7. DISABLED STATES
+   ---------------------------------------- */
+
+.top-bar button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+
+/* ----------------------------------------
+   8. ACCESSIBILITY
+   ---------------------------------------- */
+
+.top-bar button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+
+/* ----------------------------------------
+   9. RESPONSIVE LAYOUT
+   ---------------------------------------- */
+
+@media (max-width: 768px) {
+  .top-bar {
+    padding: 0 var(--space-4);
+  }
+
+  .top-bar__menu-button {
+    display: inline-flex;
+  }
+
+  .top-bar__actions {
+    gap: var(--space-1);
+  }
+}
+
+
+@media (max-width: 480px) {
+  .top-bar {
+    padding: 0 var(--space-3);
+  }
+
+  .top-bar__action-button {
+    width: 36px;
+    min-width: 36px;
+
+    padding: 0;
+  }
+
+  .top-bar__action-button span {
+    display: none;
+  }
+
+  .top-bar__upload-button {
+    min-width: 36px;
+
+    padding: 0 var(--space-2);
+  }
+
+  .top-bar__upload-button span {
+    display: none;
+  }
+
+  .top-bar__breadcrumb-link,
+  .top-bar__breadcrumb-current {
+    max-width: 130px;
+  }
+}
+
+
+/* ----------------------------------------
+   10. REDUCED MOTION
+   ---------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .top-bar button {
+    transition: none;
+  }
+}
