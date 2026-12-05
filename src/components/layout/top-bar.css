@@ -4,7 +4,6 @@
    Theme: Cosmic Indigo
    ======================================== */
 
-
 /* ----------------------------------------
    1. TOP BAR CONTAINER
    ---------------------------------------- */
@@ -33,22 +32,8 @@
   z-index: 20;
 }
 
-
 /* ----------------------------------------
-   2. LEFT SIDE
-   ---------------------------------------- */
-
-.top-bar__left {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-
-  min-width: 0;
-}
-
-
-/* ----------------------------------------
-   3. BREADCRUMB NAVIGATION
+   2. BREADCRUMB NAVIGATION
    ---------------------------------------- */
 
 .top-bar__breadcrumbs {
@@ -57,24 +42,39 @@
   gap: var(--space-2);
 
   min-width: 0;
+  flex: 1;
 }
 
-.top-bar__breadcrumb-group {
-  display: flex;
+.top-bar__breadcrumb-item {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 
   min-width: 0;
+  flex-shrink: 0;
 }
 
-.top-bar__breadcrumb-separator {
+.top-bar__home-icon {
+  display: block;
   flex-shrink: 0;
 
   color: var(--color-text-muted);
-  opacity: 0.65;
+  opacity: 0.8;
+}
+
+.top-bar__breadcrumb-label {
+  color: var(--color-text-muted);
+
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+
+  white-space: nowrap;
 }
 
 .top-bar__breadcrumb-link {
+  display: inline-flex;
+  align-items: center;
+
   overflow: hidden;
 
   padding: 4px 2px;
@@ -112,9 +112,16 @@
   text-overflow: ellipsis;
 }
 
+.top-bar__breadcrumb-separator {
+  display: block;
+  flex-shrink: 0;
+
+  color: var(--color-text-muted);
+  opacity: 0.65;
+}
 
 /* ----------------------------------------
-   4. RIGHT-SIDE ACTIONS
+   3. RIGHT-SIDE ACTIONS
    ---------------------------------------- */
 
 .top-bar__actions {
@@ -124,7 +131,6 @@
 
   flex-shrink: 0;
 }
-
 
 /* Shared action button */
 
@@ -163,9 +169,8 @@
   border-color: var(--color-border);
 }
 
-
 /* ----------------------------------------
-   5. UPLOAD BUTTON
+   4. UPLOAD BUTTON
    ---------------------------------------- */
 
 .top-bar__upload-button {
@@ -206,9 +211,8 @@
   box-shadow: var(--shadow-glow-violet);
 }
 
-
 /* ----------------------------------------
-   6. MOBILE MENU BUTTON
+   5. MOBILE MENU BUTTON
    ---------------------------------------- */
 
 .top-bar__menu-button {
@@ -219,6 +223,8 @@
 
   width: 36px;
   height: 36px;
+
+  margin-right: var(--space-3);
 
   flex-shrink: 0;
 
@@ -240,9 +246,8 @@
   background: rgba(255, 255, 255, 0.045);
 }
 
-
 /* ----------------------------------------
-   7. DISABLED STATES
+   6. DISABLED STATES
    ---------------------------------------- */
 
 .top-bar button:disabled {
@@ -250,19 +255,18 @@
   cursor: not-allowed;
 }
 
-
 /* ----------------------------------------
-   8. ACCESSIBILITY
+   7. ACCESSIBILITY
    ---------------------------------------- */
 
-.top-bar button:focus-visible {
+.top-bar button:focus-visible,
+.top-bar a:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
 
-
 /* ----------------------------------------
-   9. RESPONSIVE LAYOUT
+   8. RESPONSIVE LAYOUT
    ---------------------------------------- */
 
 @media (max-width: 768px) {
@@ -279,7 +283,6 @@
   }
 }
 
-
 @media (max-width: 480px) {
   .top-bar {
     padding: 0 var(--space-3);
@@ -288,17 +291,11 @@
   .top-bar__action-button {
     width: 36px;
     min-width: 36px;
-
     padding: 0;
-  }
-
-  .top-bar__action-button span {
-    display: none;
   }
 
   .top-bar__upload-button {
     min-width: 36px;
-
     padding: 0 var(--space-2);
   }
 
@@ -312,13 +309,13 @@
   }
 }
 
-
 /* ----------------------------------------
-   10. REDUCED MOTION
+   9. REDUCED MOTION
    ---------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .top-bar button {
+  .top-bar button,
+  .top-bar a {
     transition: none;
   }
 }

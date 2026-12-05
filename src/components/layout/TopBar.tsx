@@ -14,7 +14,6 @@ import './top-bar.css'
 
 type TopBarProps = {
   breadcrumbs?: BreadcrumbItem[]
-
   onMenuClick?: () => void
   onSearchClick?: () => void
   onHelpClick?: () => void
@@ -41,10 +40,7 @@ function TopBar({
       </button>
 
       {/* Breadcrumb navigation */}
-      <nav
-        className="top-bar__breadcrumbs"
-        aria-label="Breadcrumb"
-      >
+      <nav className="top-bar__breadcrumbs" aria-label="Breadcrumb">
         {breadcrumbs.map((item, index) => {
           const isLast = index === breadcrumbs.length - 1
 
@@ -57,6 +53,7 @@ function TopBar({
                 <Home
                   className="top-bar__home-icon"
                   size={15}
+                  aria-hidden="true"
                 />
               )}
 
@@ -84,6 +81,7 @@ function TopBar({
                 <ChevronRight
                   className="top-bar__breadcrumb-separator"
                   size={14}
+                  aria-hidden="true"
                 />
               )}
             </div>
