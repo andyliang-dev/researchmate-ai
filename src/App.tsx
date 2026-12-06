@@ -5,6 +5,7 @@ import AppLayout from './components/layout/AppLayout'
 import type { SidebarSection } from './components/layout/Sidebar'
 
 import Chat from './features/chat/Chat'
+import Documents from './features/documents/Documents'
 
 export default function App() {
   const [activeSection, setActiveSection] =
@@ -18,6 +19,7 @@ export default function App() {
       backgroundVariant="welcome"
     >
       {activeSection === 'chat' && <Chat />}
+      {activeSection === 'documents' && <Documents />}
     </AppLayout>
   )
 }
