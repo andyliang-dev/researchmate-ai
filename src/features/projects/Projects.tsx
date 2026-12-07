@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+
+import { useEffect, useMemo, useState } from 'react'
 import {
   FolderOpen,
   FolderPlus,
@@ -6,9 +7,6 @@ import {
   X,
 } from 'lucide-react'
 
-interface ProjectsProps {
-  documents: ResearchDocument[]
-}
 import type { ResearchDocument } from '../documents/documents.types'
 
 import { initialProjects } from './projects.data'
@@ -23,10 +21,31 @@ import ProjectWorkspace from './ProjectWorkspace'
 
 import './projects.css'
 
+const STORAGE_KEY = 'researchmate-projects'
+
+interface ProjectsProps {
+  documents: ResearchDocument[]
+}
+
+function loadProjects(): ResearchProject[] {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+
+    if (!saved) return initialProjects
+
+    const parsed: unknown = JSON.parse(saved)
+
+    return Array.isArray(parsed)
+      ? parsed as ResearchProject[]
+      : initialProjects
+  } catch {
+    return initialProjects
+  }
+}
+
 export default function Projects({ documents }: ProjectsProps) {
   const [projects, setProjects] =
-    useState<ResearchProject[]>(initialProjects)
-
+    useState<ResearchProject[]>(loadProjects)
 
   const [activeProjectId, setActiveProjectId] =
     useState<string | null>(null)
@@ -37,6 +56,17 @@ export default function Projects({ documents }: ProjectsProps) {
 
   const [editingProject, setEditingProject] =
     useState<ResearchProject | null>(null)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(projects),
+      )
+    } catch (error) {
+      console.error('Failed to save projects:', error)
+    }
+  }, [projects])
 
   const activeProject = projects.find(
     (project) => project.id === activeProjectId,
