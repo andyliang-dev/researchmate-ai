@@ -22,6 +22,8 @@ interface ChatWelcomeProps {
   onSelectedPapersChange: (ids: string[]) => void
   conversations: Conversation[]
   onStartConversation: (message: string) => void
+  onSelectConversation: (conversationId: string) => void
+  onNewChat: () => void
 }
 
 const suggestedPrompts = [
@@ -39,6 +41,8 @@ export function ChatWelcome({
   onSelectedPapersChange,
   conversations,
   onStartConversation,
+  onSelectConversation,
+  onNewChat,
 }: ChatWelcomeProps) {
   return (
     <div className="chat-welcome">
@@ -84,10 +88,9 @@ export function ChatWelcome({
         <RecentConversations
           conversations={conversations}
           onSelect={(conversation) =>
-            onStartConversation(
-              `Continue our discussion: ${conversation.title}`
-            )
+            onSelectConversation(conversation.id)
           }
+          onNewChat={onNewChat}
         />
 
       </div>

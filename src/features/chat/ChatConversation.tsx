@@ -4,13 +4,14 @@ import { ChatComposer } from './ChatComposer'
 import { ChatMessageView } from './ChatMessage'
 import type {
   ChatMessage,
+  SerializableChatMessage,
   Citation,
   ResearchPaper,
 } from './chat.types'
 
 interface ChatConversationProps {
   title: string
-  messages: ChatMessage[]
+  messages: (ChatMessage | SerializableChatMessage)[]
   input: string
   onInputChange: (value: string) => void
   onSend: (message: string) => void
