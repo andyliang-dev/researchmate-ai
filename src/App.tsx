@@ -16,6 +16,7 @@ import type { ResearchDocument } from './features/documents/documents.types'
 
 import Projects from './features/projects/Projects'
 import Comparison from './features/comparison/Comparison'
+import Settings from './features/settings/Settings'
 
 const DOCUMENTS_STORAGE_KEY = 'researchmate-documents'
 const CONVERSATIONS_STORAGE_KEY = 'researchmate-conversations'
@@ -176,6 +177,8 @@ export default function App() {
       {activeSection === 'comparison' && (
         <Comparison documents={documents} />
       )}
+
+      {activeSection === 'settings' && <Settings />}
     </AppLayout>
   )
 }
