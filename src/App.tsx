@@ -12,6 +12,8 @@ import type { ResearchDocument } from './features/documents/documents.types'
 
 import Projects from './features/projects/Projects'
 
+import Comparison from './features/comparison/Comparison'
+
 export default function App() {
   const [activeSection, setActiveSection] =
     useState<SidebarSection>('chat')
@@ -37,6 +39,10 @@ export default function App() {
 
       {activeSection === 'projects' && (
         <Projects documents={documents} />
+      )}
+
+      {activeSection === 'comparison' && (
+        <Comparison documents={documents} />
       )}
     </AppLayout>
   )
