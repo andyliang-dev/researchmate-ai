@@ -6,7 +6,9 @@ import {
   X,
 } from 'lucide-react'
 
-import { initialDocuments } from '../documents/documents.data'
+interface ProjectsProps {
+  documents: ResearchDocument[]
+}
 import type { ResearchDocument } from '../documents/documents.types'
 
 import { initialProjects } from './projects.data'
@@ -21,12 +23,10 @@ import ProjectWorkspace from './ProjectWorkspace'
 
 import './projects.css'
 
-export default function Projects() {
+export default function Projects({ documents }: ProjectsProps) {
   const [projects, setProjects] =
     useState<ResearchProject[]>(initialProjects)
 
-  const [documents] =
-    useState<ResearchDocument[]>(initialDocuments)
 
   const [activeProjectId, setActiveProjectId] =
     useState<string | null>(null)

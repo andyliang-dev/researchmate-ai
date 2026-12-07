@@ -10,7 +10,6 @@ import {
 
 import './documents.css'
 
-import { initialDocuments } from './documents.data'
 import { DocumentHeader } from './DocumentHeader'
 import { DocumentToolbar } from './DocumentToolbar'
 import { DocumentFilters } from './DocumentFilters'
@@ -20,15 +19,26 @@ import { DocumentUpload } from './DocumentUpload'
 import { DocumentDetails } from './DocumentDetails'
 
 import type {
+  Dispatch,
+  SetStateAction,
+} from 'react'
+
+import type {
   ResearchDocument,
   DocumentFiltersState,
   DocumentSort,
   DocumentView,
 } from './documents.types'
 
-export default function Documents() {
-  const [documents, setDocuments] =
-    useState<ResearchDocument[]>(initialDocuments)
+interface DocumentsProps {
+  documents: ResearchDocument[]
+  setDocuments: Dispatch<SetStateAction<ResearchDocument[]>>
+}
+
+export default function Documents({
+  documents,
+  setDocuments,
+}: DocumentsProps) {
 
   const [search, setSearch] = useState('')
   const [view, setView] = useState<DocumentView>('grid')
