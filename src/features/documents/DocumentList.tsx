@@ -1,5 +1,5 @@
 
-import { FileText, MoreHorizontal, Eye, Pencil, Trash2 } from 'lucide-react'
+import { FileText, Eye, Pencil, Trash2 } from 'lucide-react'
 import type { ResearchDocument } from './documents.types'
 
 interface DocumentListProps {
