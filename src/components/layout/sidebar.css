@@ -455,3 +455,23 @@
     transition: none;
   }
 }
+
+.sidebar__profile-button {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.sidebar__profile-button:hover {
+  background: var(--color-surface-hover);
+}
+
+.sidebar__profile-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

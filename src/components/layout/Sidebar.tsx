@@ -32,6 +32,9 @@ type SidebarProps = {
   activeChatId?: string
   isMobileOpen?: boolean
 
+  accountEmail?: string | null
+  onAccountClick?: () => void
+
   onNavigate?: (section: SidebarSection) => void
   onNewChat?: () => void
   onSelectChat?: (chatId: string) => void
@@ -66,6 +69,8 @@ function Sidebar({
   recentChats = [],
   activeChatId,
   isMobileOpen = false,
+  accountEmail,
+  onAccountClick,
   onNavigate,
   onNewChat,
   onSelectChat,
@@ -221,22 +226,44 @@ function Sidebar({
             <span>Settings</span>
           </button>
 
-          {/* User profile placeholder */}
-          <div className="sidebar__profile">
-            <div className="sidebar__avatar">
-              <UserRound size={18} />
-            </div>
+          {/* User profile */}
+          {accountEmail ? (
+            <div className="sidebar__profile">
+              <div className="sidebar__avatar">
+                <UserRound size={18} />
+              </div>
 
-            <div className="sidebar__profile-info">
-              <span className="sidebar__profile-name">
-                Your Account
-              </span>
+              <div className="sidebar__profile-info">
+                <span className="sidebar__profile-name">
+                  {accountEmail}
+                </span>
 
-              <span className="sidebar__profile-caption">
-                Account settings
-              </span>
+                <span className="sidebar__profile-caption">
+                  Signed in
+                </span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <button
+              type="button"
+              className="sidebar__profile sidebar__profile-button"
+              onClick={onAccountClick}
+            >
+              <div className="sidebar__avatar">
+                <UserRound size={18} />
+              </div>
+
+              <div className="sidebar__profile-info">
+                <span className="sidebar__profile-name">
+                  Your Account
+                </span>
+
+                <span className="sidebar__profile-caption">
+                  Sign in to sync your research
+                </span>
+              </div>
+            </button>
+          )}
         </div>
       </aside>
     </>

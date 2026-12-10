@@ -1,7 +1,8 @@
-export async function healthRoute(): Promise<Response> {
+export async function healthRoute(databaseConnected: boolean): Promise<Response> {
   return Response.json({
-    status: 'NOT ok',
+    status: 'ok',
     service: 'researchmate-ai',
+    database: databaseConnected ? 'connected' : 'unavailable',
     timestamp: new Date().toISOString(),
   })
 }

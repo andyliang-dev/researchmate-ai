@@ -8,6 +8,9 @@ import Sidebar, {
 } from './Sidebar'
 import TopBar from './TopBar'
 
+import AuthModal from '../../features/auth/AuthModal'
+import { useAuth } from '../../features/auth/AuthContext'
+
 import './app-layout.css'
 
 export type BreadcrumbItem = {
@@ -51,7 +54,10 @@ function AppLayout({
   contentWidth = 'wide',
   backgroundVariant = 'workspace',
 }: AppLayoutProps) {
+  const { user } = useAuth()
+
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
 
   const openMobileSidebar = () => {
     setIsMobileSidebarOpen(true)
@@ -70,6 +76,8 @@ function AppLayout({
         recentChats={recentChats}
         activeChatId={activeChatId}
         isMobileOpen={isMobileSidebarOpen}
+        accountEmail={user?.email ?? null}
+        onAccountClick={() => setIsAuthModalOpen(true)}
         onNavigate={onNavigate}
         onNewChat={onNewChat}
         onSelectChat={onSelectChat}
@@ -94,6 +102,11 @@ function AppLayout({
           </div>
         </main>
       </div>
+
+      <AuthModal
+        open={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+      />
     </div>
   )
 }
