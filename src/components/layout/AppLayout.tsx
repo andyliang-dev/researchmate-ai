@@ -39,10 +39,18 @@ type AppLayoutProps = {
   backgroundVariant?: 'welcome' | 'workspace'
 }
 
+const sectionLabels: Record<SidebarSection, string> = {
+  chat: 'Chats',
+  documents: 'Documents',
+  projects: 'Research Projects',
+  comparison: 'Compare Papers',
+  settings: 'Settings',
+}
+
 function AppLayout({
   children,
   activeSection = 'chat',
-  breadcrumbs = [{ label: 'Workspace' }, { label: 'New Chat' }],
+  breadcrumbs,
   recentChats = [],
   activeChatId,
   onNavigate,
@@ -54,10 +62,15 @@ function AppLayout({
   contentWidth = 'wide',
   backgroundVariant = 'workspace',
 }: AppLayoutProps) {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
 
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
+
+  const currentBreadcrumbs = breadcrumbs ?? [
+    { label: 'Workspace' },
+    { label: sectionLabels[activeSection] },
+  ]
 
   const openMobileSidebar = () => {
     setIsMobileSidebarOpen(true)
@@ -78,6 +91,7 @@ function AppLayout({
         isMobileOpen={isMobileSidebarOpen}
         accountEmail={user?.email ?? null}
         onAccountClick={() => setIsAuthModalOpen(true)}
+        onSignOut={logout}
         onNavigate={onNavigate}
         onNewChat={onNewChat}
         onSelectChat={onSelectChat}
@@ -86,7 +100,7 @@ function AppLayout({
 
       <div className="app-layout__main">
         <TopBar
-          breadcrumbs={breadcrumbs}
+          breadcrumbs={currentBreadcrumbs}
           onMenuClick={openMobileSidebar}
           onSearchClick={onSearchClick}
           onHelpClick={onHelpClick}
@@ -95,6 +109,7 @@ function AppLayout({
 
         <main className="app-layout__content">
           <div
+            key={activeSection}
             className="app-layout__content-inner"
             data-width={contentWidth}
           >

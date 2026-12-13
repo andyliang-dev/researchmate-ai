@@ -475,3 +475,162 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+/* ----------------------------------------
+   11. ACCOUNT DROPDOWN
+   ---------------------------------------- */
+
+.sidebar__account {
+  position: relative;
+}
+
+.sidebar__account-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--color-text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.sidebar__account-chevron--closed {
+  transform: rotate(180deg);
+}
+
+.sidebar__account-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  right: 0;
+
+  padding: var(--space-2);
+
+  background: rgba(25, 29, 48, 0.98);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+
+  box-shadow: var(--shadow-lg);
+
+  z-index: 40;
+
+  animation: account-menu-enter 150ms ease-out;
+}
+
+.sidebar__account-menu-header {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  padding: var(--space-3);
+
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sidebar__account-menu-header span {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.sidebar__account-menu-header strong {
+  overflow: hidden;
+
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar__sign-out-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  width: 100%;
+  min-height: 40px;
+
+  margin-top: var(--space-1);
+  padding: 0 var(--space-3);
+
+  color: #f28b91;
+
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+
+  font-family: var(--font-primary);
+  font-size: var(--text-sm);
+
+  text-align: left;
+  cursor: pointer;
+
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.sidebar__sign-out-button:hover {
+  color: #ffadb2;
+  background: rgba(242, 139, 145, 0.09);
+}
+
+@keyframes account-menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ----------------------------------------
+   CHAT NAVIGATION + NEW CHAT BUTTON
+   ---------------------------------------- */
+
+.sidebar__chat-nav-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sidebar__chat-nav-row .sidebar__nav-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar__new-chat-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 34px;
+  height: 34px;
+
+  color: var(--color-text-muted);
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+
+  cursor: pointer;
+
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.sidebar__new-chat-button:hover {
+  color: var(--color-primary-hover);
+  background: rgba(145, 133, 247, 0.1);
+  border-color: rgba(145, 133, 247, 0.18);
+}
+
+.sidebar__new-chat-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

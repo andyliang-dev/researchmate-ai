@@ -1,7 +1,9 @@
 
+import { useState } from 'react'
+
 import {
   BrainCircuit,
-  MessageSquarePlus,
+  MessageSquare,
   Library,
   Folder,
   GitCompareArrows,
@@ -9,7 +11,8 @@ import {
   Settings,
   UserRound,
   X,
-  MessageSquare,
+  LogOut,
+  ChevronUp,
 } from 'lucide-react'
 
 import './sidebar.css'
@@ -34,6 +37,7 @@ type SidebarProps = {
 
   accountEmail?: string | null
   onAccountClick?: () => void
+  onSignOut?: () => void
 
   onNavigate?: (section: SidebarSection) => void
   onNewChat?: () => void
@@ -44,8 +48,8 @@ type SidebarProps = {
 const navigationItems = [
   {
     id: 'chat',
-    label: 'New Chat',
-    icon: MessageSquarePlus,
+    label: 'Chats',
+    icon: MessageSquare,
   },
   {
     id: 'documents',
@@ -71,11 +75,14 @@ function Sidebar({
   isMobileOpen = false,
   accountEmail,
   onAccountClick,
+  onSignOut,
   onNavigate,
   onNewChat,
   onSelectChat,
   onClose,
 }: SidebarProps) {
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
+
   const handleNavigate = (section: SidebarSection) => {
     onNavigate?.(section)
     onClose?.()
@@ -91,9 +98,13 @@ function Sidebar({
     handleNavigate('chat')
   }
 
+  const handleSignOut = () => {
+    setIsAccountMenuOpen(false)
+    onSignOut?.()
+  }
+
   return (
     <>
-      {/* Mobile backdrop */}
       <button
         className={`sidebar-backdrop ${
           isMobileOpen ? 'sidebar-backdrop--visible' : ''
@@ -143,6 +154,36 @@ function Sidebar({
               const Icon = item.icon
               const isActive = activeSection === item.id
 
+              if (item.id === 'chat') {
+                return (
+                  <div
+                    key={item.id}
+                    className="sidebar__chat-nav-row"
+                  >
+                    <button
+                      type="button"
+                      className="sidebar__nav-item"
+                      data-active={isActive}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => handleNavigate('chat')}
+                    >
+                      <Icon size={18} strokeWidth={1.8} />
+                      <span>{item.label}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="sidebar__new-chat-button"
+                      aria-label="Start a new chat"
+                      title="New chat"
+                      onClick={handleNewChat}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </div>
+                )
+              }
+
               return (
                 <button
                   key={item.id}
@@ -166,16 +207,6 @@ function Sidebar({
             <p className="sidebar__section-label">
               RECENT CHATS
             </p>
-
-            <button
-              className="sidebar__icon-button"
-              type="button"
-              aria-label="Start a new chat"
-              title="New chat"
-              onClick={handleNewChat}
-            >
-              <Plus size={17} />
-            </button>
           </div>
 
           <div className="sidebar__recent-list">
@@ -194,11 +225,7 @@ function Sidebar({
                     disabled={!onSelectChat}
                     title={chat.title}
                   >
-                    <MessageSquare
-                      size={16}
-                      strokeWidth={1.7}
-                    />
-
+                    <MessageSquare size={16} strokeWidth={1.7} />
                     <span>{chat.title}</span>
                   </button>
                 )
@@ -228,20 +255,53 @@ function Sidebar({
 
           {/* User profile */}
           {accountEmail ? (
-            <div className="sidebar__profile">
-              <div className="sidebar__avatar">
-                <UserRound size={18} />
-              </div>
+            <div className="sidebar__account">
+              <button
+                type="button"
+                className="sidebar__profile sidebar__profile-button"
+                onClick={() => setIsAccountMenuOpen((open) => !open)}
+                aria-expanded={isAccountMenuOpen}
+                aria-haspopup="true"
+              >
+                <div className="sidebar__avatar">
+                  <UserRound size={18} />
+                </div>
 
-              <div className="sidebar__profile-info">
-                <span className="sidebar__profile-name">
-                  {accountEmail}
-                </span>
+                <div className="sidebar__profile-info">
+                  <span className="sidebar__profile-name">
+                    {accountEmail}
+                  </span>
 
-                <span className="sidebar__profile-caption">
-                  Signed in
-                </span>
-              </div>
+                  <span className="sidebar__profile-caption">
+                    Signed in
+                  </span>
+                </div>
+
+                <ChevronUp
+                  className={`sidebar__account-chevron ${
+                    isAccountMenuOpen ? '' : 'sidebar__account-chevron--closed'
+                  }`}
+                  size={16}
+                />
+              </button>
+
+              {isAccountMenuOpen && (
+                <div className="sidebar__account-menu">
+                  <div className="sidebar__account-menu-header">
+                    <span>Signed in as</span>
+                    <strong>{accountEmail}</strong>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="sidebar__sign-out-button"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut size={16} />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <button
