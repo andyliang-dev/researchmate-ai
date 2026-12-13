@@ -33,6 +33,7 @@ type SidebarProps = {
   activeSection?: SidebarSection
   recentChats?: RecentChat[]
   activeChatId?: string
+  disableNewChat?: boolean
   isMobileOpen?: boolean
 
   accountEmail?: string | null
@@ -72,6 +73,7 @@ function Sidebar({
   activeSection = 'chat',
   recentChats = [],
   activeChatId,
+  disableNewChat = false,
   isMobileOpen = false,
   accountEmail,
   onAccountClick,
@@ -89,6 +91,8 @@ function Sidebar({
   }
 
   const handleNewChat = () => {
+    if (disableNewChat) return
+
     onNewChat?.()
     handleNavigate('chat')
   }
@@ -175,8 +179,13 @@ function Sidebar({
                       type="button"
                       className="sidebar__new-chat-button"
                       aria-label="Start a new chat"
-                      title="New chat"
+                      title={
+                        disableNewChat
+                          ? 'You are already in a new chat'
+                          : 'New chat'
+                      }
                       onClick={handleNewChat}
+                      disabled={disableNewChat}
                     >
                       <Plus size={18} />
                     </button>

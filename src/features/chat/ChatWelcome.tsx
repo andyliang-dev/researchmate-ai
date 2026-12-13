@@ -2,14 +2,12 @@
 import { BookOpen } from 'lucide-react'
 
 import { ChatComposer } from './ChatComposer'
-import { RecentConversations } from './RecentConversations'
 import { ResearchActions } from './ResearchActions'
 import { SuggestedPrompts } from './SuggestedPrompts'
 
 import { researchActions } from './chat.data'
 
 import type {
-  Conversation,
   ResearchPaper,
 } from './chat.types'
 
@@ -20,10 +18,7 @@ interface ChatWelcomeProps {
   papers: ResearchPaper[]
   selectedPapers: string[]
   onSelectedPapersChange: (ids: string[]) => void
-  conversations: Conversation[]
   onStartConversation: (message: string) => void
-  onSelectConversation: (conversationId: string) => void
-  onNewChat: () => void
 }
 
 const suggestedPrompts = [
@@ -39,10 +34,7 @@ export function ChatWelcome({
   papers,
   selectedPapers,
   onSelectedPapersChange,
-  conversations,
   onStartConversation,
-  onSelectConversation,
-  onNewChat,
 }: ChatWelcomeProps) {
   return (
     <div className="chat-welcome">
@@ -82,15 +74,6 @@ export function ChatWelcome({
         <ResearchActions
           actions={researchActions}
           onSelect={onStartConversation}
-        />
-
-        {/* Recent conversations */}
-        <RecentConversations
-          conversations={conversations}
-          onSelect={(conversation) =>
-            onSelectConversation(conversation.id)
-          }
-          onNewChat={onNewChat}
         />
 
       </div>

@@ -129,6 +129,24 @@ export default function App() {
     setActiveChatId(chatId)
   }
 
+  // Current conversation
+  const activeConversation = conversations.find(
+    (conversation) => conversation.id === activeChatId,
+  ) ?? null
+
+  // Disable new chat while the current conversation is empty
+  const disableNewChat =
+    activeConversation !== null &&
+    activeConversation.messages.length === 0
+
+  // Only show the conversation title after the first message
+  const activeChatTitle =
+    activeSection === 'chat' &&
+    activeConversation &&
+    activeConversation.messages.length > 0
+      ? activeConversation.title
+      : undefined
+
   // Sidebar conversation list
   const recentChats: RecentChat[] = [...conversations]
     .sort(
@@ -144,6 +162,8 @@ export default function App() {
   return (
     <AppLayout
       activeSection={activeSection}
+      activeChatTitle={activeChatTitle}
+      disableNewChat={disableNewChat}
       onNavigate={setActiveSection}
       recentChats={recentChats}
       activeChatId={activeChatId ?? undefined}
@@ -158,7 +178,6 @@ export default function App() {
           conversations={conversations}
           setConversations={setConversations}
           activeConversationId={activeChatId}
-          setActiveConversationId={setActiveChatId}
           onCreateChat={createChat}
         />
       )}

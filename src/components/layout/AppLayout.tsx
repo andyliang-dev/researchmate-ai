@@ -24,6 +24,9 @@ type AppLayoutProps = {
   activeSection?: SidebarSection
   breadcrumbs?: BreadcrumbItem[]
 
+  activeChatTitle?: string
+  disableNewChat?: boolean
+
   recentChats?: RecentChat[]
   activeChatId?: string
 
@@ -51,6 +54,8 @@ function AppLayout({
   children,
   activeSection = 'chat',
   breadcrumbs,
+  activeChatTitle,
+  disableNewChat = false,
   recentChats = [],
   activeChatId,
   onNavigate,
@@ -70,6 +75,9 @@ function AppLayout({
   const currentBreadcrumbs = breadcrumbs ?? [
     { label: 'Workspace' },
     { label: sectionLabels[activeSection] },
+    ...(activeSection === 'chat' && activeChatTitle
+      ? [{ label: activeChatTitle }]
+      : []),
   ]
 
   const openMobileSidebar = () => {
@@ -88,6 +96,7 @@ function AppLayout({
         activeSection={activeSection}
         recentChats={recentChats}
         activeChatId={activeChatId}
+        disableNewChat={disableNewChat}
         isMobileOpen={isMobileSidebarOpen}
         accountEmail={user?.email ?? null}
         onAccountClick={() => setIsAuthModalOpen(true)}

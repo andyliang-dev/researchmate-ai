@@ -24,7 +24,6 @@ interface ChatProps {
   conversations: ChatSession[]
   setConversations: Dispatch<SetStateAction<ChatSession[]>>
   activeConversationId: string | null
-  setActiveConversationId: (id: string | null) => void
   onCreateChat: () => string
 }
 
@@ -32,7 +31,6 @@ export default function Chat({
   conversations,
   setConversations,
   activeConversationId,
-  setActiveConversationId,
   onCreateChat,
 }: ChatProps) {
   const [activeCitation, setActiveCitation] =
@@ -44,20 +42,6 @@ export default function Chat({
   const activeConversation = conversations.find(
     (conversation) => conversation.id === activeConversationId,
   ) ?? null
-
-  const startNewChat = () => {
-    setInput('')
-    setActiveCitation(null)
-    setSourcesOpen(false)
-    onCreateChat()
-  }
-
-  const openConversation = (conversationId: string) => {
-    setActiveConversationId(conversationId)
-    setInput('')
-    setActiveCitation(null)
-    setSourcesOpen(false)
-  }
 
   const sendMessage = (message: string) => {
     const trimmed = message.trim()
@@ -192,19 +176,6 @@ export default function Chat({
 
   const displayMessages = activeConversation?.messages ?? []
 
-  const recentConversations = conversations
-    .slice()
-    .sort(
-      (a, b) =>
-        new Date(b.updatedAt).getTime() -
-        new Date(a.updatedAt).getTime(),
-    )
-    .map((conversation) => ({
-      id: conversation.id,
-      title: conversation.title,
-      updatedAt: new Date(conversation.updatedAt).toLocaleDateString(),
-    }))
-
   return (
     <div className="chat-page">
       <div className="chat-main">
@@ -228,14 +199,10 @@ export default function Chat({
                 ),
               )
             }}
-            conversations={recentConversations}
             onStartConversation={sendMessage}
-            onSelectConversation={openConversation}
-            onNewChat={startNewChat}
           />
         ) : (
           <ChatConversation
-            title={activeConversation.title}
             messages={displayMessages}
             input={input}
             onInputChange={setInput}
@@ -252,7 +219,6 @@ export default function Chat({
               )
             }}
             onCitationClick={handleCitationClick}
-            onNewChat={startNewChat}
           />
         )}
       </div>
