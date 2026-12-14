@@ -23,6 +23,18 @@ export async function signInWithGoogle() {
   })
 }
 
+export async function resetPassword(email: string) {
+  return await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/?reset-password=1`,
+  })
+}
+
+export async function updatePassword(password: string) {
+  return await supabase.auth.updateUser({
+    password,
+  })
+}
+
 export async function signOut() {
   return await supabase.auth.signOut()
 }

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 
 import AppLayout from './components/layout/AppLayout'
@@ -18,13 +17,18 @@ import Projects from './features/projects/Projects'
 import Comparison from './features/comparison/Comparison'
 import Settings from './features/settings/Settings'
 
+import { useAuth } from './features/auth/AuthContext'
+import {
+  createConversation as createCloudConversation,
+  listConversations,
+} from './services'
+
 const DOCUMENTS_STORAGE_KEY = 'researchmate-documents'
 const CONVERSATIONS_STORAGE_KEY = 'researchmate-conversations'
 
 function loadDocuments(): ResearchDocument[] {
   try {
     const saved = localStorage.getItem(DOCUMENTS_STORAGE_KEY)
-
     if (!saved) return initialDocuments
 
     const parsed: unknown = JSON.parse(saved)
@@ -37,10 +41,9 @@ function loadDocuments(): ResearchDocument[] {
   }
 }
 
-function loadConversations(): ChatSession[] {
+function loadLocalConversations(): ChatSession[] {
   try {
     const saved = localStorage.getItem(CONVERSATIONS_STORAGE_KEY)
-
     if (!saved) return []
 
     const parsed: unknown = JSON.parse(saved)
@@ -53,20 +56,9 @@ function loadConversations(): ChatSession[] {
   }
 }
 
-function createConversation(): ChatSession {
-  const now = new Date().toISOString()
-
-  return {
-    id: crypto.randomUUID(),
-    title: 'New conversation',
-    createdAt: now,
-    updatedAt: now,
-    selectedPapers: ['paper-1', 'paper-2'],
-    messages: [],
-  }
-}
-
 export default function App() {
+  const { user, loading: authLoading } = useAuth()
+
   const [activeSection, setActiveSection] =
     useState<SidebarSection>('chat')
 
@@ -74,13 +66,53 @@ export default function App() {
     useState<ResearchDocument[]>(loadDocuments)
 
   const [conversations, setConversations] =
-    useState<ChatSession[]>(loadConversations)
+    useState<ChatSession[]>([])
 
   const [activeChatId, setActiveChatId] =
     useState<string | null>(null)
 
-  // Persist documents
+  const [dataReady, setDataReady] = useState(false)
+
+  // Load the correct conversation data whenever authentication changes.
   useEffect(() => {
+    if (authLoading) return
+
+    let cancelled = false
+
+    async function loadData() {
+      setDataReady(false)
+      setActiveChatId(null)
+
+      if (user) {
+        try {
+          const cloudConversations = await listConversations()
+
+          if (cancelled) return
+
+          setConversations(cloudConversations)
+        } catch (error) {
+          console.error('Failed to load conversations:', error)
+          alert('Could not load your conversations. Please refresh and try again.')
+          if (!cancelled) setConversations([])
+        }
+      } else {
+        setConversations(loadLocalConversations())
+      }
+
+      if (!cancelled) setDataReady(true)
+    }
+
+    void loadData()
+
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id, authLoading])
+
+  // Persist documents locally for signed-out/demo mode.
+  useEffect(() => {
+    if (authLoading) return
+
     try {
       localStorage.setItem(
         DOCUMENTS_STORAGE_KEY,
@@ -89,10 +121,12 @@ export default function App() {
     } catch (error) {
       console.error('Failed to save documents:', error)
     }
-  }, [documents])
+  }, [documents, authLoading])
 
-  // Persist conversations
+  // Persist conversations locally only when signed out.
   useEffect(() => {
+    if (authLoading || !dataReady || user) return
+
     try {
       localStorage.setItem(
         CONVERSATIONS_STORAGE_KEY,
@@ -101,11 +135,26 @@ export default function App() {
     } catch (error) {
       console.error('Failed to save conversations:', error)
     }
-  }, [conversations])
+  }, [conversations, authLoading, dataReady, user])
 
-  // Create a conversation and return its ID immediately
-  const createChat = () => {
-    const conversation = createConversation()
+  // Create a new conversation.
+  const createChat = async (): Promise<string> => {
+    let conversation: ChatSession
+
+    if (user) {
+      conversation = await createCloudConversation()
+    } else {
+      const now = new Date().toISOString()
+
+      conversation = {
+        id: crypto.randomUUID(),
+        title: 'New conversation',
+        createdAt: now,
+        updatedAt: now,
+        selectedPapers: [],
+        messages: [],
+      }
+    }
 
     setConversations((current) => [
       conversation,
@@ -117,29 +166,30 @@ export default function App() {
     return conversation.id
   }
 
-  // Start a new chat from the sidebar
-  const handleNewChat = () => {
+  const handleNewChat = async () => {
     setActiveSection('chat')
-    createChat()
+
+    try {
+      await createChat()
+    } catch (error) {
+      console.error('Failed to create conversation:', error)
+      alert('Could not create a new conversation. Please try again.')
+    }
   }
 
-  // Open an existing conversation from the sidebar
   const handleSelectChat = (chatId: string) => {
     setActiveSection('chat')
     setActiveChatId(chatId)
   }
 
-  // Current conversation
   const activeConversation = conversations.find(
     (conversation) => conversation.id === activeChatId,
   ) ?? null
 
-  // Disable new chat while the current conversation is empty
   const disableNewChat =
     activeConversation !== null &&
     activeConversation.messages.length === 0
 
-  // Only show the conversation title after the first message
   const activeChatTitle =
     activeSection === 'chat' &&
     activeConversation &&
@@ -147,7 +197,6 @@ export default function App() {
       ? activeConversation.title
       : undefined
 
-  // Sidebar conversation list
   const recentChats: RecentChat[] = [...conversations]
     .sort(
       (a, b) =>
@@ -158,6 +207,14 @@ export default function App() {
       id: conversation.id,
       title: conversation.title,
     }))
+
+  if (authLoading || !dataReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        Loading ResearchMate...
+      </div>
+    )
+  }
 
   return (
     <AppLayout
@@ -179,6 +236,7 @@ export default function App() {
           setConversations={setConversations}
           activeConversationId={activeChatId}
           onCreateChat={createChat}
+          isAuthenticated={!!user}
         />
       )}
 

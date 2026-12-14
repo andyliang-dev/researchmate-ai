@@ -70,7 +70,9 @@ function AppLayout({
   const { user, logout } = useAuth()
 
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(
+    () => new URLSearchParams(window.location.search).get('reset-password') === '1',
+  )
 
   const currentBreadcrumbs = breadcrumbs ?? [
     { label: 'Workspace' },

@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 
 import { ChatWelcome } from './ChatWelcome'
@@ -18,13 +17,19 @@ import type {
 
 import type { Dispatch, SetStateAction } from 'react'
 
+import {
+  insertMessage,
+  updateConversation,
+} from '../../services'
+
 import './chat.css'
 
 interface ChatProps {
   conversations: ChatSession[]
   setConversations: Dispatch<SetStateAction<ChatSession[]>>
   activeConversationId: string | null
-  onCreateChat: () => string
+  onCreateChat: () => Promise<string>
+  isAuthenticated: boolean
 }
 
 export default function Chat({
@@ -32,141 +37,205 @@ export default function Chat({
   setConversations,
   activeConversationId,
   onCreateChat,
+  isAuthenticated,
 }: ChatProps) {
   const [activeCitation, setActiveCitation] =
     useState<Citation | null>(null)
 
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [input, setInput] = useState('')
+  const [sending, setSending] = useState(false)
 
   const activeConversation = conversations.find(
     (conversation) => conversation.id === activeConversationId,
   ) ?? null
 
-  const sendMessage = (message: string) => {
-    const trimmed = message.trim()
-    if (!trimmed) return
-
-    let conversationId = activeConversationId
-
-    if (!conversationId) {
-      conversationId = onCreateChat()
-    }
-
-    const userMessage: SerializableChatMessage = {
-      id: crypto.randomUUID(),
-      role: 'user',
-      content: trimmed,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    }
-
+  const updateLocalConversation = (
+    conversationId: string,
+    updater: (conversation: ChatSession) => ChatSession,
+  ) => {
     setConversations((current) =>
       current.map((conversation) =>
         conversation.id === conversationId
-          ? {
-              ...conversation,
-              title: conversation.messages.length === 0
-                ? trimmed.slice(0, 48)
-                : conversation.title,
-              updatedAt: new Date().toISOString(),
-              messages: [
-                ...conversation.messages,
-                userMessage,
-              ],
-            }
+          ? updater(conversation)
           : conversation,
       ),
     )
+  }
 
-    setInput('')
+  const sendMessage = async (message: string) => {
+    const trimmed = message.trim()
 
-    // Temporary demonstration response.
-    // This will eventually be replaced by the backend RAG endpoint.
-    window.setTimeout(() => {
-      const assistantMessage: SerializableChatMessage = {
+    if (!trimmed || sending) return
+
+    setSending(true)
+
+    let conversationId = activeConversationId
+
+    try {
+      // Create a conversation if none is currently active.
+      if (!conversationId) {
+        conversationId = await onCreateChat()
+      }
+
+      const conversation = conversations.find(
+        (item) => item.id === conversationId,
+      )
+
+      const userMessage: SerializableChatMessage = {
         id: crypto.randomUUID(),
-        role: 'assistant',
-        content: [
-          {
-            type: 'paragraph',
-            segments: [
-              {
-                type: 'text',
-                text: 'Based on the selected research papers, the key idea is that modern retrieval-augmented systems combine information retrieval with generative language models.',
-              },
-            ],
-          },
-          {
-            type: 'paragraph',
-            segments: [
-              {
-                type: 'text',
-                text: 'The Transformer architecture introduced a mechanism based on self-attention, allowing the model to represent relationships between tokens without relying on recurrence. ',
-              },
-              {
-                type: 'citation',
-                citationId: mockCitations[0].id,
-              },
-            ],
-          },
-          {
-            type: 'paragraph',
-            segments: [
-              {
-                type: 'text',
-                text: 'Retrieval-augmented generation extends this idea by giving the language model access to external, non-parametric knowledge. ',
-              },
-              {
-                type: 'citation',
-                citationId: mockCitations[1].id,
-              },
-            ],
-          },
-          {
-            type: 'heading',
-            level: 3,
-            segments: [
-              {
-                type: 'text',
-                text: 'Key takeaway',
-              },
-            ],
-          },
-          {
-            type: 'paragraph',
-            segments: [
-              {
-                type: 'text',
-                text: 'Retrieval can help ground generated answers in external knowledge, while citations provide a way to verify the supporting material.',
-              },
-            ],
-          },
-        ],
+        role: 'user',
+        content: trimmed,
         timestamp: new Date().toLocaleTimeString([], {
           hour: '2-digit',
           minute: '2-digit',
         }),
-        citations: mockCitations.slice(0, 2),
       }
 
-      setConversations((current) =>
-        current.map((conversation) =>
-          conversation.id === conversationId
-            ? {
-                ...conversation,
-                updatedAt: new Date().toISOString(),
-                messages: [
-                  ...conversation.messages,
-                  assistantMessage,
+      const newTitle =
+        !conversation || conversation.messages.length === 0
+          ? trimmed.slice(0, 48)
+          : conversation.title
+
+      // Save the user's message to Supabase.
+      if (isAuthenticated) {
+        await insertMessage(conversationId, userMessage)
+
+        if (newTitle !== conversation?.title) {
+          await updateConversation(conversationId, {
+            title: newTitle,
+          })
+        }
+      }
+
+      // Update the UI.
+      updateLocalConversation(conversationId, (current) => ({
+        ...current,
+        title: newTitle,
+        updatedAt: new Date().toISOString(),
+        messages: [
+          ...current.messages,
+          userMessage,
+        ],
+      }))
+
+      setInput('')
+
+      // Temporary demonstration response.
+      // This will eventually be replaced by the backend RAG endpoint.
+      window.setTimeout(() => {
+        void (async () => {
+          const assistantMessage: SerializableChatMessage = {
+            id: crypto.randomUUID(),
+            role: 'assistant',
+            content: [
+              {
+                type: 'paragraph',
+                segments: [
+                  {
+                    type: 'text',
+                    text: 'Based on the selected research papers, the key idea is that modern retrieval-augmented systems combine information retrieval with generative language models.',
+                  },
                 ],
-              }
-            : conversation,
-        ),
-      )
-    }, 700)
+              },
+              {
+                type: 'paragraph',
+                segments: [
+                  {
+                    type: 'text',
+                    text: 'The Transformer architecture introduced a mechanism based on self-attention, allowing the model to represent relationships between tokens without relying on recurrence. ',
+                  },
+                  {
+                    type: 'citation',
+                    citationId: mockCitations[0].id,
+                  },
+                ],
+              },
+              {
+                type: 'paragraph',
+                segments: [
+                  {
+                    type: 'text',
+                    text: 'Retrieval-augmented generation extends this idea by giving the language model access to external, non-parametric knowledge. ',
+                  },
+                  {
+                    type: 'citation',
+                    citationId: mockCitations[1].id,
+                  },
+                ],
+              },
+              {
+                type: 'heading',
+                level: 3,
+                segments: [
+                  {
+                    type: 'text',
+                    text: 'Key takeaway',
+                  },
+                ],
+              },
+              {
+                type: 'paragraph',
+                segments: [
+                  {
+                    type: 'text',
+                    text: 'Retrieval can help ground generated answers in external knowledge, while citations provide a way to verify the supporting material.',
+                  },
+                ],
+              },
+            ],
+            timestamp: new Date().toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+            citations: mockCitations.slice(0, 2),
+          }
+
+          try {
+            if (isAuthenticated) {
+              await insertMessage(conversationId!, assistantMessage)
+            }
+
+            updateLocalConversation(conversationId!, (current) => ({
+              ...current,
+              updatedAt: new Date().toISOString(),
+              messages: [
+                ...current.messages,
+                assistantMessage,
+              ],
+            }))
+          } catch (error) {
+            console.error('Failed to save assistant response:', error)
+            alert('The response was generated, but could not be saved. Please check your connection.')
+          }
+        })()
+      }, 700)
+    } catch (error) {
+      console.error('Failed to send message:', error)
+      alert('Your message could not be saved. Please try again.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleSelectedPapersChange = async (ids: string[]) => {
+    if (!activeConversationId) return
+
+    updateLocalConversation(activeConversationId, (current) => ({
+      ...current,
+      selectedPapers: ids,
+    }))
+
+    if (isAuthenticated) {
+      try {
+        await updateConversation(activeConversationId, {
+          selectedPapers: ids,
+        })
+      } catch (error) {
+        console.error('Failed to save selected documents:', error)
+        alert('Could not save your selected documents.')
+      }
+    }
   }
 
   const handleCitationClick = (citation: Citation) => {
@@ -186,19 +255,9 @@ export default function Chat({
             onSend={sendMessage}
             papers={mockPapers}
             selectedPapers={
-              activeConversation?.selectedPapers ?? ['paper-1', 'paper-2']
+              activeConversation?.selectedPapers ?? []
             }
-            onSelectedPapersChange={(ids) => {
-              if (!activeConversationId) return
-
-              setConversations((current) =>
-                current.map((conversation) =>
-                  conversation.id === activeConversationId
-                    ? { ...conversation, selectedPapers: ids }
-                    : conversation,
-                ),
-              )
-            }}
+            onSelectedPapersChange={handleSelectedPapersChange}
             onStartConversation={sendMessage}
           />
         ) : (
@@ -209,15 +268,7 @@ export default function Chat({
             onSend={sendMessage}
             papers={mockPapers}
             selectedPapers={activeConversation.selectedPapers}
-            onSelectedPapersChange={(ids) => {
-              setConversations((current) =>
-                current.map((conversation) =>
-                  conversation.id === activeConversationId
-                    ? { ...conversation, selectedPapers: ids }
-                    : conversation,
-                ),
-              )
-            }}
+            onSelectedPapersChange={handleSelectedPapersChange}
             onCitationClick={handleCitationClick}
           />
         )}
