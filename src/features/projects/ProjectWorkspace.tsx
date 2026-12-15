@@ -1,4 +1,5 @@
 import { useState } from 'react'
+
 import {
   ArrowLeft,
   FileText,
@@ -34,6 +35,9 @@ interface ProjectWorkspaceProps {
   onUpdateNotes: (
     notes: ResearchProject['notes'],
   ) => void
+
+  onCreateChat: (projectId: string) => void
+  onSelectChat: (chatId: string) => void
 }
 
 const tabs: {
@@ -72,6 +76,8 @@ export default function ProjectWorkspace({
   onRemoveDocument,
   onUpdateObjective,
   onUpdateNotes,
+  onCreateChat,
+  onSelectChat,
 }: ProjectWorkspaceProps) {
   const [activeTab, setActiveTab] =
     useState<ProjectTab>('overview')
@@ -149,17 +155,21 @@ export default function ProjectWorkspace({
       >
         {tabs.map((tab) => {
           const Icon = tab.icon
+          const isActive = activeTab === tab.id
 
           return (
             <button
               key={tab.id}
               type="button"
               className="project-tab"
-              data-active={activeTab === tab.id}
-              aria-current={
-                activeTab === tab.id ? 'page' : undefined
-              }
+              data-active={isActive}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => setActiveTab(tab.id)}
+              style={
+                isActive
+                  ? { color: '#b5a7ff' }
+                  : undefined
+              }
             >
               <Icon size={16} />
               {tab.label}
@@ -189,7 +199,10 @@ export default function ProjectWorkspace({
 
         {activeTab === 'chats' && (
           <ProjectChats
+            projectId={project.id}
             conversations={project.conversations}
+            onCreateChat={onCreateChat}
+            onSelectChat={onSelectChat}
           />
         )}
 

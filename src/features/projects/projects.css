@@ -1624,3 +1624,57 @@
     padding-left: 16px;
   }
 }
+
+.project-chat-row {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.project-chat-row:hover {
+  background: rgba(145, 133, 247, 0.07);
+  border-color: rgba(145, 133, 247, 0.2);
+}
+
+.project-chat-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Fix project conversation row button styling */
+.project-chat-row,
+.project-chat-row:hover,
+.project-chat-row:focus,
+.project-chat-row:active {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  width: 100%;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.07));
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.project-chat-row:hover {
+  background: rgba(145, 133, 247, 0.07);
+}
+
+.project-chat-row:active {
+  background: rgba(145, 133, 247, 0.12);
+}
+
+.project-chat-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.project-chat-row:last-child {
+  border-bottom: 0;
+}

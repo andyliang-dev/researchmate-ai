@@ -1,4 +1,3 @@
-
 import { useState, type ReactNode } from 'react'
 
 import AmbientBackground from './AmbientBackground'
@@ -25,14 +24,22 @@ type AppLayoutProps = {
   breadcrumbs?: BreadcrumbItem[]
 
   activeChatTitle?: string
+  activeChatProjectTitle?: string
   disableNewChat?: boolean
 
   recentChats?: RecentChat[]
   activeChatId?: string
 
+  projectNavigationVersion?: number
+  activeProjectIdForChat?: string | null
+
   onNavigate?: (section: SidebarSection) => void
   onNewChat?: () => void
   onSelectChat?: (chatId: string) => void
+
+  onSelectProject?: (projectId: string) => void
+  onCreateProject?: () => void
+  onCreateProjectChat?: (projectId: string) => void
 
   onSearchClick?: () => void
   onHelpClick?: () => void
@@ -55,12 +62,18 @@ function AppLayout({
   activeSection = 'chat',
   breadcrumbs,
   activeChatTitle,
+  activeChatProjectTitle,
   disableNewChat = false,
   recentChats = [],
   activeChatId,
+  projectNavigationVersion = 0,
+  activeProjectIdForChat = null,
   onNavigate,
   onNewChat,
   onSelectChat,
+  onSelectProject,
+  onCreateProject,
+  onCreateProjectChat,
   onSearchClick,
   onHelpClick,
   onUploadClick,
@@ -69,26 +82,26 @@ function AppLayout({
 }: AppLayoutProps) {
   const { user, logout } = useAuth()
 
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] =
+    useState(false)
+
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(
-    () => new URLSearchParams(window.location.search).get('reset-password') === '1',
+    () =>
+      new URLSearchParams(window.location.search).get(
+        'reset-password',
+      ) === '1',
   )
 
   const currentBreadcrumbs = breadcrumbs ?? [
     { label: 'Workspace' },
     { label: sectionLabels[activeSection] },
+    ...(activeSection === 'chat' && activeChatProjectTitle
+      ? [{ label: activeChatProjectTitle }]
+      : []),
     ...(activeSection === 'chat' && activeChatTitle
       ? [{ label: activeChatTitle }]
       : []),
   ]
-
-  const openMobileSidebar = () => {
-    setIsMobileSidebarOpen(true)
-  }
-
-  const closeMobileSidebar = () => {
-    setIsMobileSidebarOpen(false)
-  }
 
   return (
     <div className="app-layout">
@@ -106,13 +119,18 @@ function AppLayout({
         onNavigate={onNavigate}
         onNewChat={onNewChat}
         onSelectChat={onSelectChat}
-        onClose={closeMobileSidebar}
+        onSelectProject={onSelectProject}
+        onCreateProject={onCreateProject}
+        onCreateProjectChat={onCreateProjectChat}
+        onClose={() => setIsMobileSidebarOpen(false)}
+        projectNavigationVersion={projectNavigationVersion}
+        activeProjectIdForChat={activeProjectIdForChat}
       />
 
       <div className="app-layout__main">
         <TopBar
           breadcrumbs={currentBreadcrumbs}
-          onMenuClick={openMobileSidebar}
+          onMenuClick={() => setIsMobileSidebarOpen(true)}
           onSearchClick={onSearchClick}
           onHelpClick={onHelpClick}
           onUploadClick={onUploadClick}

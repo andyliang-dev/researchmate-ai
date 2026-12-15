@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+
 import {
   FolderOpen,
   FolderPlus,
@@ -9,9 +10,7 @@ import {
 import type { ResearchDocument } from '../documents/documents.types'
 import { useAuth } from '../auth/AuthContext'
 
-import {
-  initialProjects,
-} from './projects.data'
+import { initialProjects } from './projects.data'
 
 import type {
   ProjectFormData,
@@ -37,6 +36,11 @@ const STORAGE_KEY = 'researchmate-projects'
 
 interface ProjectsProps {
   documents: ResearchDocument[]
+  selectedProjectId?: string | null
+  openCreateRequest?: number
+  onCreateChat: (projectId: string) => void
+  onSelectChat: (chatId: string) => void
+  onClearSelectedProject?: () => void
 }
 
 function loadLocalProjects(): ResearchProject[] {
@@ -55,7 +59,14 @@ function loadLocalProjects(): ResearchProject[] {
   }
 }
 
-export default function Projects({ documents }: ProjectsProps) {
+export default function Projects({
+  documents,
+  selectedProjectId,
+  openCreateRequest = 0,
+  onCreateChat,
+  onSelectChat,
+  onClearSelectedProject,
+}: ProjectsProps) {
   const { user, loading: authLoading } = useAuth()
 
   const [projects, setProjects] =
@@ -75,6 +86,20 @@ export default function Projects({ documents }: ProjectsProps) {
   const [editingProject, setEditingProject] =
     useState<ResearchProject | null>(null)
 
+  // Keep the selected project synchronized with App.tsx.
+  useEffect(() => {
+    setActiveProjectId(selectedProjectId ?? null)
+  }, [selectedProjectId])
+
+  // Open the create-project modal when requested by the sidebar.
+  useEffect(() => {
+    if (openCreateRequest > 0) {
+      setActiveProjectId(null)
+      setEditingProject(null)
+      setIsModalOpen(true)
+    }
+  }, [openCreateRequest])
+
   // Load projects whenever authentication changes.
   useEffect(() => {
     if (authLoading) return
@@ -84,7 +109,9 @@ export default function Projects({ documents }: ProjectsProps) {
     async function loadData() {
       setDataLoading(true)
       setError(null)
-      setActiveProjectId(null)
+
+      // Do NOT reset activeProjectId here.
+      // Doing so can override a project selected from the sidebar.
 
       if (user) {
         try {
@@ -98,6 +125,7 @@ export default function Projects({ documents }: ProjectsProps) {
 
           if (!cancelled) {
             setProjects([])
+
             setError(
               'Could not load your projects. Please try refreshing.',
             )
@@ -362,6 +390,7 @@ export default function Projects({ documents }: ProjectsProps) {
 
   const handleBack = () => {
     setActiveProjectId(null)
+    onClearSelectedProject?.()
     setError(null)
   }
 
@@ -402,6 +431,8 @@ export default function Projects({ documents }: ProjectsProps) {
           onRemoveDocument={removeDocument}
           onUpdateObjective={updateObjective}
           onUpdateNotes={updateNotes}
+          onCreateChat={onCreateChat}
+          onSelectChat={onSelectChat}
         />
       ) : (
         <>
@@ -432,6 +463,7 @@ export default function Projects({ documents }: ProjectsProps) {
           <div className="projects-toolbar">
             <div className="projects-toolbar__summary">
               <strong>{projects.length}</strong>
+
               <span>
                 {projects.length === 1 ? 'project' : 'projects'}
               </span>
@@ -481,22 +513,6 @@ export default function Projects({ documents }: ProjectsProps) {
                   />
                 )
               })}
-
-              <button
-                type="button"
-                className="projects-create-card"
-                onClick={openCreateModal}
-              >
-                <div className="projects-create-card__icon">
-                  <FolderPlus size={21} />
-                </div>
-
-                <strong>Create a project</strong>
-
-                <span>
-                  Start organising a new research topic.
-                </span>
-              </button>
             </div>
           ) : (
             <div className="projects-empty">

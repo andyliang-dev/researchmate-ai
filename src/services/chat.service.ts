@@ -1,3 +1,4 @@
+
 import { supabase } from '../lib/supabase'
 
 import type {
@@ -10,6 +11,7 @@ type ConversationRow = {
   title: string
   created_at: string
   updated_at: string
+  project_id: string | null
 
   conversation_documents: {
     document_id: string
@@ -59,6 +61,7 @@ function mapConversation(row: ConversationRow): ChatSession {
     title: row.title,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    projectId: row.project_id,
 
     selectedPapers: (
       row.conversation_documents ?? []
@@ -112,7 +115,7 @@ export async function createConversation(
       title,
       project_id: projectId ?? null,
     })
-    .select('id,title,created_at,updated_at')
+    .select('id,title,project_id,created_at,updated_at')
     .single()
 
   if (error) throw error
@@ -124,6 +127,7 @@ export async function createConversation(
     updatedAt: data.updated_at,
     selectedPapers: [],
     messages: [],
+    projectId: data.project_id,
   }
 }
 

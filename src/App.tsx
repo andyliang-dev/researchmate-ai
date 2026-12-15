@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import AppLayout from './components/layout/AppLayout'
+
 import type {
   SidebarSection,
   RecentChat,
@@ -18,6 +19,7 @@ import Comparison from './features/comparison/Comparison'
 import Settings from './features/settings/Settings'
 
 import { useAuth } from './features/auth/AuthContext'
+
 import {
   createConversation as createCloudConversation,
   listConversations,
@@ -29,6 +31,7 @@ const CONVERSATIONS_STORAGE_KEY = 'researchmate-conversations'
 function loadDocuments(): ResearchDocument[] {
   try {
     const saved = localStorage.getItem(DOCUMENTS_STORAGE_KEY)
+
     if (!saved) return initialDocuments
 
     const parsed: unknown = JSON.parse(saved)
@@ -44,6 +47,7 @@ function loadDocuments(): ResearchDocument[] {
 function loadLocalConversations(): ChatSession[] {
   try {
     const saved = localStorage.getItem(CONVERSATIONS_STORAGE_KEY)
+
     if (!saved) return []
 
     const parsed: unknown = JSON.parse(saved)
@@ -71,9 +75,15 @@ export default function App() {
   const [activeChatId, setActiveChatId] =
     useState<string | null>(null)
 
+  const [selectedProjectId, setSelectedProjectId] =
+    useState<string | null>(null)
+
+  const [openCreateProjectRequest, setOpenCreateProjectRequest] =
+    useState(0)
+
   const [dataReady, setDataReady] = useState(false)
 
-  // Load the correct conversation data whenever authentication changes.
+  // Load conversations when authentication changes.
   useEffect(() => {
     if (authLoading) return
 
@@ -92,14 +102,22 @@ export default function App() {
           setConversations(cloudConversations)
         } catch (error) {
           console.error('Failed to load conversations:', error)
-          alert('Could not load your conversations. Please refresh and try again.')
-          if (!cancelled) setConversations([])
+
+          alert(
+            'Could not load your conversations. Please refresh and try again.',
+          )
+
+          if (!cancelled) {
+            setConversations([])
+          }
         }
       } else {
         setConversations(loadLocalConversations())
       }
 
-      if (!cancelled) setDataReady(true)
+      if (!cancelled) {
+        setDataReady(true)
+      }
     }
 
     void loadData()
@@ -109,7 +127,7 @@ export default function App() {
     }
   }, [user?.id, authLoading])
 
-  // Persist documents locally for signed-out/demo mode.
+  // Persist documents locally.
   useEffect(() => {
     if (authLoading) return
 
@@ -123,7 +141,7 @@ export default function App() {
     }
   }, [documents, authLoading])
 
-  // Persist conversations locally only when signed out.
+  // Persist conversations locally when signed out.
   useEffect(() => {
     if (authLoading || !dataReady || user) return
 
@@ -137,12 +155,17 @@ export default function App() {
     }
   }, [conversations, authLoading, dataReady, user])
 
-  // Create a new conversation.
-  const createChat = async (): Promise<string> => {
+  // Create a conversation, optionally associated with a project.
+  const createChat = async (
+    projectId?: string | null,
+  ): Promise<string> => {
     let conversation: ChatSession
 
     if (user) {
-      conversation = await createCloudConversation()
+      conversation = await createCloudConversation(
+        'New conversation',
+        projectId ?? null,
+      )
     } else {
       const now = new Date().toISOString()
 
@@ -153,6 +176,7 @@ export default function App() {
         updatedAt: now,
         selectedPapers: [],
         messages: [],
+        projectId: projectId ?? null,
       }
     }
 
@@ -162,18 +186,32 @@ export default function App() {
     ])
 
     setActiveChatId(conversation.id)
+    setActiveSection('chat')
 
     return conversation.id
   }
 
   const handleNewChat = async () => {
-    setActiveSection('chat')
-
     try {
       await createChat()
     } catch (error) {
       console.error('Failed to create conversation:', error)
-      alert('Could not create a new conversation. Please try again.')
+
+      alert(
+        'Could not create a new conversation. Please try again.',
+      )
+    }
+  }
+
+  const handleCreateProjectChat = async (projectId: string) => {
+    try {
+      await createChat(projectId)
+    } catch (error) {
+      console.error('Failed to create project conversation:', error)
+
+      alert(
+        'Could not create a conversation in this project. Please try again.',
+      )
     }
   }
 
@@ -182,9 +220,46 @@ export default function App() {
     setActiveChatId(chatId)
   }
 
+  // Navigate between workspace sections.
+  const handleNavigate = (section: SidebarSection) => {
+    setActiveSection(section)
+
+    // Clicking the main Projects heading should show the overview,
+    // rather than reopening the previously selected project.
+    if (section === 'projects') {
+      setSelectedProjectId(null)
+    }
+  }
+
+  // Open a specific project from the sidebar.
+  const handleSelectProject = (projectId: string) => {
+    setSelectedProjectId(projectId)
+    setActiveSection('projects')
+  }
+
+  // Open the create-project modal.
+  const handleOpenCreateProject = () => {
+    setActiveSection('projects')
+    setSelectedProjectId(null)
+
+    setOpenCreateProjectRequest(
+      (current) => current + 1,
+    )
+  }
+
+  // Clear the selected project when returning to the overview.
+  const handleClearSelectedProject = () => {
+    setSelectedProjectId(null)
+  }
+
   const activeConversation = conversations.find(
     (conversation) => conversation.id === activeChatId,
   ) ?? null
+
+  // Identify the project associated with the active conversation.
+  // This allows the sidebar to automatically expand the correct project.
+  const activeProjectIdForChat =
+    activeConversation?.projectId ?? null
 
   const disableNewChat =
     activeConversation !== null &&
@@ -197,6 +272,8 @@ export default function App() {
       ? activeConversation.title
       : undefined
 
+  // Include ALL conversations, including project conversations.
+  // Project chats appear both under their project and in Recent Chats.
   const recentChats: RecentChat[] = [...conversations]
     .sort(
       (a, b) =>
@@ -220,12 +297,16 @@ export default function App() {
     <AppLayout
       activeSection={activeSection}
       activeChatTitle={activeChatTitle}
+      activeProjectIdForChat={activeProjectIdForChat}
       disableNewChat={disableNewChat}
-      onNavigate={setActiveSection}
+      onNavigate={handleNavigate}
       recentChats={recentChats}
       activeChatId={activeChatId ?? undefined}
       onNewChat={handleNewChat}
       onSelectChat={handleSelectChat}
+      onSelectProject={handleSelectProject}
+      onCreateProject={handleOpenCreateProject}
+      onCreateProjectChat={handleCreateProjectChat}
       contentWidth="wide"
       backgroundVariant="welcome"
     >
@@ -248,7 +329,14 @@ export default function App() {
       )}
 
       {activeSection === 'projects' && (
-        <Projects documents={documents} />
+        <Projects
+          documents={documents}
+          selectedProjectId={selectedProjectId}
+          openCreateRequest={openCreateProjectRequest}
+          onCreateChat={handleCreateProjectChat}
+          onSelectChat={handleSelectChat}
+          onClearSelectedProject={handleClearSelectedProject}
+        />
       )}
 
       {activeSection === 'comparison' && (

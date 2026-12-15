@@ -1,5 +1,4 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   BrainCircuit,
@@ -13,7 +12,11 @@ import {
   X,
   LogOut,
   ChevronUp,
+  ChevronDown,
 } from 'lucide-react'
+
+import { listProjects } from '../../services'
+import type { ResearchProject } from '../../features/projects/projects.types'
 
 import './sidebar.css'
 
@@ -43,7 +46,15 @@ type SidebarProps = {
   onNavigate?: (section: SidebarSection) => void
   onNewChat?: () => void
   onSelectChat?: (chatId: string) => void
+
+  onSelectProject?: (projectId: string) => void
+  onCreateProject?: () => void
+  onCreateProjectChat?: (projectId: string) => void
+
   onClose?: () => void
+
+  projectNavigationVersion?: number
+  activeProjectIdForChat?: string | null
 }
 
 const navigationItems = [
@@ -58,16 +69,27 @@ const navigationItems = [
     icon: Library,
   },
   {
-    id: 'projects',
-    label: 'Research Projects',
-    icon: Folder,
-  },
-  {
     id: 'comparison',
     label: 'Compare Papers',
     icon: GitCompareArrows,
   },
 ] as const
+
+function loadLocalProjects(): ResearchProject[] {
+  try {
+    const saved = localStorage.getItem('researchmate-projects')
+
+    if (!saved) return []
+
+    const parsed: unknown = JSON.parse(saved)
+
+    return Array.isArray(parsed)
+      ? parsed as ResearchProject[]
+      : []
+  } catch {
+    return []
+  }
+}
 
 function Sidebar({
   activeSection = 'chat',
@@ -81,9 +103,60 @@ function Sidebar({
   onNavigate,
   onNewChat,
   onSelectChat,
+  onSelectProject,
+  onCreateProject,
+  onCreateProjectChat,
   onClose,
+  projectNavigationVersion = 0,
+  activeProjectIdForChat = null,
 }: SidebarProps) {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
+
+  const [projects, setProjects] = useState<ResearchProject[]>([])
+
+  const [expandedProjects, setExpandedProjects] = useState<string[]>([])
+
+  // Load projects and refresh whenever project navigation changes.
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadSidebarProjects() {
+      if (accountEmail) {
+        try {
+          const result = await listProjects()
+
+          if (!cancelled) {
+            setProjects(result)
+          }
+        } catch (error) {
+          console.error('Could not load sidebar projects:', error)
+
+          if (!cancelled) {
+            setProjects([])
+          }
+        }
+      } else {
+        setProjects(loadLocalProjects())
+      }
+    }
+
+    void loadSidebarProjects()
+
+    return () => {
+      cancelled = true
+    }
+  }, [accountEmail, activeSection, projectNavigationVersion])
+
+  // Automatically expand the project containing the active chat.
+  useEffect(() => {
+    if (!activeProjectIdForChat) return
+
+    setExpandedProjects((current) =>
+      current.includes(activeProjectIdForChat)
+        ? current
+        : [...current, activeProjectIdForChat],
+    )
+  }, [activeProjectIdForChat])
 
   const handleNavigate = (section: SidebarSection) => {
     onNavigate?.(section)
@@ -100,6 +173,30 @@ function Sidebar({
   const handleSelectChat = (chatId: string) => {
     onSelectChat?.(chatId)
     handleNavigate('chat')
+  }
+
+  const handleSelectProject = (projectId: string) => {
+    onSelectProject?.(projectId)
+    onClose?.()
+  }
+
+  const handleCreateProjectChat = (projectId: string) => {
+    setExpandedProjects((current) =>
+      current.includes(projectId)
+        ? current
+        : [...current, projectId],
+    )
+
+    onCreateProjectChat?.(projectId)
+    onClose?.()
+  }
+
+  const toggleProject = (projectId: string) => {
+    setExpandedProjects((current) =>
+      current.includes(projectId)
+        ? current.filter((id) => id !== projectId)
+        : [...current, projectId],
+    )
   }
 
   const handleSignOut = () => {
@@ -125,7 +222,6 @@ function Sidebar({
         aria-label="Main navigation"
         aria-hidden={!isMobileOpen && undefined}
       >
-        {/* Brand */}
         <div className="sidebar__header">
           <div className="sidebar__brand">
             <div className="sidebar__brand-icon">
@@ -147,7 +243,6 @@ function Sidebar({
           </button>
         </div>
 
-        {/* Main navigation */}
         <nav className="sidebar__navigation">
           <p className="sidebar__section-label">
             WORKSPACE
@@ -179,11 +274,7 @@ function Sidebar({
                       type="button"
                       className="sidebar__new-chat-button"
                       aria-label="Start a new chat"
-                      title={
-                        disableNewChat
-                          ? 'You are already in a new chat'
-                          : 'New chat'
-                      }
+                      title="New chat"
                       onClick={handleNewChat}
                       disabled={disableNewChat}
                     >
@@ -210,6 +301,118 @@ function Sidebar({
           </div>
         </nav>
 
+        {/* Projects navigation */}
+        <section className="sidebar__projects">
+          <div className="sidebar__projects-header">
+            <button
+              type="button"
+              className="sidebar__projects-heading"
+              onClick={() => handleNavigate('projects')}
+              data-active={activeSection === 'projects'}
+            >
+              <Folder size={15} />
+              <span>PROJECTS</span>
+            </button>
+
+            <button
+              type="button"
+              className="sidebar__icon-button"
+              aria-label="Create a project"
+              title="Create project"
+              onClick={onCreateProject}
+            >
+              <Plus size={17} />
+            </button>
+          </div>
+
+          <div className="sidebar__project-list">
+            {projects.length > 0 ? (
+              projects.map((project) => {
+                const isExpanded = expandedProjects.includes(project.id)
+
+                return (
+                  <div
+                    className="sidebar__project-group"
+                    key={project.id}
+                  >
+                    <div className="sidebar__project-row">
+                      <button
+                        type="button"
+                        className="sidebar__project-toggle"
+                        aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${project.name}`}
+                        aria-expanded={isExpanded}
+                        onClick={() => toggleProject(project.id)}
+                      >
+                        {isExpanded ? (
+                          <ChevronDown size={14} />
+                        ) : (
+                          <ChevronUp
+                            size={14}
+                            className="sidebar__project-chevron-closed"
+                          />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="sidebar__project-name"
+                        title={project.name}
+                        onClick={() => handleSelectProject(project.id)}
+                      >
+                        <Folder size={15} />
+                        <span>{project.name}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="sidebar__project-add-chat"
+                        aria-label={`New chat in ${project.name}`}
+                        title="New chat in project"
+                        onClick={() => handleCreateProjectChat(project.id)}
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="sidebar__project-chats">
+                        {project.conversations.length > 0 ? (
+                          project.conversations.map((conversation) => (
+                            <button
+                              key={conversation.id}
+                              type="button"
+                              className="sidebar__project-chat"
+                              data-active={activeChatId === conversation.id}
+                              aria-current={
+                                activeChatId === conversation.id
+                                  ? 'page'
+                                  : undefined
+                              }
+                              onClick={() => handleSelectChat(conversation.id)}
+                              title={conversation.title}
+                            >
+                              <MessageSquare size={14} />
+                              <span>{conversation.title}</span>
+                            </button>
+                          ))
+                        ) : (
+                          <p className="sidebar__project-empty">
+                            No conversations yet
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )
+              })
+            ) : (
+              <p className="sidebar__empty-state sidebar__projects-empty">
+                No projects yet.
+              </p>
+            )}
+          </div>
+        </section>
+
         {/* Recent conversations */}
         <section className="sidebar__recent">
           <div className="sidebar__recent-header">
@@ -220,25 +423,21 @@ function Sidebar({
 
           <div className="sidebar__recent-list">
             {recentChats.length > 0 ? (
-              recentChats.map((chat) => {
-                const isActive = activeChatId === chat.id
-
-                return (
-                  <button
-                    key={chat.id}
-                    type="button"
-                    className="sidebar__chat-item"
-                    data-active={isActive}
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => handleSelectChat(chat.id)}
-                    disabled={!onSelectChat}
-                    title={chat.title}
-                  >
-                    <MessageSquare size={16} strokeWidth={1.7} />
-                    <span>{chat.title}</span>
-                  </button>
-                )
-              })
+              recentChats.map((chat) => (
+                <button
+                  key={chat.id}
+                  type="button"
+                  className="sidebar__chat-item"
+                  data-active={activeChatId === chat.id}
+                  aria-current={activeChatId === chat.id ? 'page' : undefined}
+                  onClick={() => handleSelectChat(chat.id)}
+                  title={chat.title}
+                  disabled={!onSelectChat}
+                >
+                  <MessageSquare size={16} strokeWidth={1.7} />
+                  <span>{chat.title}</span>
+                </button>
+              ))
             ) : (
               <p className="sidebar__empty-state">
                 Your recent conversations will appear here.
@@ -247,22 +446,18 @@ function Sidebar({
           </div>
         </section>
 
-        {/* Bottom navigation */}
         <div className="sidebar__footer">
           <button
             type="button"
             className="sidebar__nav-item"
             data-active={activeSection === 'settings'}
-            aria-current={
-              activeSection === 'settings' ? 'page' : undefined
-            }
+            aria-current={activeSection === 'settings' ? 'page' : undefined}
             onClick={() => handleNavigate('settings')}
           >
             <Settings size={18} strokeWidth={1.8} />
             <span>Settings</span>
           </button>
 
-          {/* User profile */}
           {accountEmail ? (
             <div className="sidebar__account">
               <button
@@ -288,7 +483,9 @@ function Sidebar({
 
                 <ChevronUp
                   className={`sidebar__account-chevron ${
-                    isAccountMenuOpen ? '' : 'sidebar__account-chevron--closed'
+                    isAccountMenuOpen
+                      ? ''
+                      : 'sidebar__account-chevron--closed'
                   }`}
                   size={16}
                 />
