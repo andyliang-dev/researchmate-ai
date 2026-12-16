@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 
 import { ChatComposer } from './ChatComposer'
 import { ChatMessageView } from './ChatMessage'
@@ -30,9 +31,23 @@ export function ChatConversation({
   onSelectedPapersChange,
   onCitationClick,
 }: ChatConversationProps) {
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
+
+  // Scroll to the latest message whenever the conversation changes.
+  useEffect(() => {
+    const container = messagesContainerRef.current
+
+    if (!container) return
+
+    container.scrollTop = container.scrollHeight
+  }, [messages])
+
   return (
     <div className="chat-conversation">
-      <div className="chat-conversation__messages">
+      <div
+        className="chat-conversation__messages"
+        ref={messagesContainerRef}
+      >
         {messages.map((message) => (
           <ChatMessageView
             key={message.id}

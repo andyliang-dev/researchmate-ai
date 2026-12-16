@@ -28,7 +28,10 @@ interface ChatProps {
   conversations: ChatSession[]
   setConversations: Dispatch<SetStateAction<ChatSession[]>>
   activeConversationId: string | null
-  onCreateChat: () => Promise<string>
+  onCreateChat: () => Promise<ChatSession>
+  onConversationUpdated?: (
+    conversation: ChatSession,
+  ) => void
   isAuthenticated: boolean
 }
 
@@ -37,6 +40,7 @@ export default function Chat({
   setConversations,
   activeConversationId,
   onCreateChat,
+  onConversationUpdated,
   isAuthenticated,
 }: ChatProps) {
   const [activeCitation, setActiveCitation] =
@@ -71,16 +75,24 @@ export default function Chat({
     setSending(true)
 
     let conversationId = activeConversationId
+    let currentConversation = activeConversation
 
     try {
-      // Create a conversation if none is currently active.
+      // Create the conversation only when the first message is sent.
       if (!conversationId) {
-        conversationId = await onCreateChat()
+        currentConversation = await onCreateChat()
+        conversationId = currentConversation.id
       }
 
-      const conversation = conversations.find(
-        (item) => item.id === conversationId,
-      )
+      if (!currentConversation) {
+        currentConversation = conversations.find(
+          (item) => item.id === conversationId,
+        ) ?? null
+      }
+
+      if (!currentConversation || !conversationId) {
+        throw new Error('Could not find or create the conversation.')
+      }
 
       const userMessage: SerializableChatMessage = {
         id: crypto.randomUUID(),
@@ -93,33 +105,50 @@ export default function Chat({
       }
 
       const newTitle =
-        !conversation || conversation.messages.length === 0
+        currentConversation.messages.length === 0
           ? trimmed.slice(0, 48)
-          : conversation.title
+          : currentConversation.title
 
-      // Save the user's message to Supabase.
+      // Save the user's message and update the conversation timestamp.
       if (isAuthenticated) {
         await insertMessage(conversationId, userMessage)
 
-        if (newTitle !== conversation?.title) {
-          await updateConversation(conversationId, {
-            title: newTitle,
-          })
-        }
+        // Calling updateConversation also updates updated_at in Supabase.
+        await updateConversation(conversationId, {
+          title: newTitle,
+        })
       }
 
-      // Update the UI.
-      updateLocalConversation(conversationId, (current) => ({
-        ...current,
+      const updatedConversation: ChatSession = {
+        ...currentConversation,
         title: newTitle,
         updatedAt: new Date().toISOString(),
         messages: [
-          ...current.messages,
+          ...currentConversation.messages,
           userMessage,
         ],
-      }))
+      }
+
+      // Update the UI.
+      if (
+        !conversations.some(
+          (item) => item.id === conversationId,
+        )
+      ) {
+        setConversations((current) => [
+          updatedConversation,
+          ...current,
+        ])
+      } else {
+        updateLocalConversation(conversationId, () => updatedConversation)
+      }
+
+      currentConversation = updatedConversation
 
       setInput('')
+
+      // Refresh project navigation after every user message.
+      onConversationUpdated?.(updatedConversation)
 
       // Temporary demonstration response.
       // This will eventually be replaced by the backend RAG endpoint.
@@ -194,19 +223,37 @@ export default function Chat({
           try {
             if (isAuthenticated) {
               await insertMessage(conversationId!, assistantMessage)
+
+              // Update the Supabase conversation timestamp too.
+              await updateConversation(conversationId!, {
+                title: currentConversation!.title,
+              })
             }
 
-            updateLocalConversation(conversationId!, (current) => ({
-              ...current,
+            const latestConversation: ChatSession = {
+              ...currentConversation!,
               updatedAt: new Date().toISOString(),
               messages: [
-                ...current.messages,
+                ...currentConversation!.messages,
                 assistantMessage,
               ],
-            }))
+            }
+
+            updateLocalConversation(
+              conversationId!,
+              () => latestConversation,
+            )
+
+            currentConversation = latestConversation
+
+            // Refresh project navigation after the assistant response.
+            onConversationUpdated?.(latestConversation)
           } catch (error) {
             console.error('Failed to save assistant response:', error)
-            alert('The response was generated, but could not be saved. Please check your connection.')
+
+            alert(
+              'The response was generated, but could not be saved. Please check your connection.',
+            )
           }
         })()
       }, 700)

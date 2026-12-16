@@ -1,4 +1,3 @@
-
 import {
   MessageSquare,
   Clock3,
@@ -21,6 +20,13 @@ export default function ProjectChats({
   onCreateChat,
   onSelectChat,
 }: ProjectChatsProps) {
+  // Most recently updated conversations appear first.
+  const sortedConversations = [...conversations].sort(
+    (a, b) =>
+      new Date(b.updatedAt).getTime() -
+      new Date(a.updatedAt).getTime(),
+  )
+
   return (
     <div className="project-chats">
       <div className="project-content-heading">
@@ -41,9 +47,9 @@ export default function ProjectChats({
         </button>
       </div>
 
-      {conversations.length > 0 ? (
+      {sortedConversations.length > 0 ? (
         <div className="project-chat-list">
-          {conversations.map((conversation) => (
+          {sortedConversations.map((conversation) => (
             <button
               key={conversation.id}
               type="button"

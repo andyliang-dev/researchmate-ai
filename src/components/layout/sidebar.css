@@ -862,3 +862,64 @@
     opacity: 1;
   }
 }
+
+/* ========================================
+   COLLAPSIBLE SIDEBAR SECTIONS
+   ======================================== */
+
+.sidebar__section-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sidebar__collapse-button {
+  width: 26px;
+  height: 26px;
+}
+
+.sidebar__collapse-button svg {
+  transition: transform var(--transition-fast);
+}
+
+.sidebar__collapse-button:hover {
+  color: var(--color-text-primary);
+}
+
+/* Keep section headings and collapse controls aligned. */
+
+.sidebar__projects-header,
+.sidebar__recent-header {
+  min-height: 30px;
+}
+
+/* Allow the recent section to shrink when collapsed. */
+
+.sidebar__recent {
+  min-height: 0;
+}
+
+/* Improve the collapsed section spacing. */
+
+.sidebar__projects:has(.sidebar__projects-header)
+.sidebar__project-list {
+  transition: opacity var(--transition-fast);
+}
+
+.sidebar__projects-heading {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.sidebar__recent-header .sidebar__section-label {
+  margin: 0;
+}
+
+/* Make collapse buttons accessible. */
+
+.sidebar__collapse-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

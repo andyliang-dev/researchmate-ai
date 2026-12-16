@@ -27,6 +27,7 @@ import {
 
 const DOCUMENTS_STORAGE_KEY = 'researchmate-documents'
 const CONVERSATIONS_STORAGE_KEY = 'researchmate-conversations'
+const PROJECTS_STORAGE_KEY = 'researchmate-projects'
 
 function loadDocuments(): ResearchDocument[] {
   try {
@@ -60,6 +61,60 @@ function loadLocalConversations(): ChatSession[] {
   }
 }
 
+// Keep one version of each conversation, preferring the most recently
+// updated version when duplicate IDs are encountered.
+function deduplicateConversations(
+  conversations: ChatSession[],
+): ChatSession[] {
+  const conversationMap = new Map<string, ChatSession>()
+
+  for (const conversation of conversations) {
+    const existing = conversationMap.get(conversation.id)
+
+    if (!existing) {
+      conversationMap.set(conversation.id, conversation)
+      continue
+    }
+
+    const existingTime = new Date(
+      existing.updatedAt || existing.createdAt,
+    ).getTime()
+
+    const incomingTime = new Date(
+      conversation.updatedAt || conversation.createdAt,
+    ).getTime()
+
+    if (
+      !Number.isFinite(existingTime) ||
+      incomingTime >= existingTime
+    ) {
+      conversationMap.set(conversation.id, conversation)
+    }
+  }
+
+  return Array.from(conversationMap.values())
+}
+
+// Sort conversations by most recent activity.
+function sortConversations(
+  conversations: ChatSession[],
+): ChatSession[] {
+  return [...conversations].sort((a, b) => {
+    const aTime = new Date(
+      a.updatedAt || a.createdAt,
+    ).getTime()
+
+    const bTime = new Date(
+      b.updatedAt || b.createdAt,
+    ).getTime()
+
+    return (
+      (Number.isFinite(bTime) ? bTime : 0) -
+      (Number.isFinite(aTime) ? aTime : 0)
+    )
+  })
+}
+
 export default function App() {
   const { user, loading: authLoading } = useAuth()
 
@@ -78,10 +133,67 @@ export default function App() {
   const [selectedProjectId, setSelectedProjectId] =
     useState<string | null>(null)
 
+  const [pendingProjectId, setPendingProjectId] =
+    useState<string | null>(null)
+
   const [openCreateProjectRequest, setOpenCreateProjectRequest] =
     useState(0)
 
+  const [projectNavigationVersion, setProjectNavigationVersion] =
+    useState(0)
+
   const [dataReady, setDataReady] = useState(false)
+
+  // Refresh the sidebar's project and conversation navigation.
+  const refreshProjectNavigation = () => {
+    setProjectNavigationVersion((current) => current + 1)
+  }
+
+  // Keep locally stored project conversations synchronized.
+  const updateLocalProjectConversation = (
+    projectId: string | null | undefined,
+    conversation: ChatSession,
+  ) => {
+    if (!projectId || user) return
+
+    try {
+      const saved = localStorage.getItem(PROJECTS_STORAGE_KEY)
+
+      if (!saved) return
+
+      const projects = JSON.parse(saved)
+
+      if (!Array.isArray(projects)) return
+
+      const updatedProjects = projects.map((project) => {
+        if (project.id !== projectId) return project
+
+        const existingConversations = Array.isArray(project.conversations)
+          ? project.conversations
+          : []
+
+        const updatedConversations = [
+          conversation,
+          ...existingConversations.filter(
+            (item: ChatSession) => item.id !== conversation.id,
+          ),
+        ]
+
+        return {
+          ...project,
+          conversations: updatedConversations,
+          updatedAt: new Date().toISOString(),
+        }
+      })
+
+      localStorage.setItem(
+        PROJECTS_STORAGE_KEY,
+        JSON.stringify(updatedProjects),
+      )
+    } catch (error) {
+      console.error('Failed to update local project conversation:', error)
+    }
+  }
 
   // Load conversations when authentication changes.
   useEffect(() => {
@@ -92,6 +204,7 @@ export default function App() {
     async function loadData() {
       setDataReady(false)
       setActiveChatId(null)
+      setPendingProjectId(null)
 
       if (user) {
         try {
@@ -99,7 +212,9 @@ export default function App() {
 
           if (cancelled) return
 
-          setConversations(cloudConversations)
+          setConversations(
+            deduplicateConversations(cloudConversations),
+          )
         } catch (error) {
           console.error('Failed to load conversations:', error)
 
@@ -112,7 +227,9 @@ export default function App() {
           }
         }
       } else {
-        setConversations(loadLocalConversations())
+        setConversations(
+          deduplicateConversations(loadLocalConversations()),
+        )
       }
 
       if (!cancelled) {
@@ -148,23 +265,27 @@ export default function App() {
     try {
       localStorage.setItem(
         CONVERSATIONS_STORAGE_KEY,
-        JSON.stringify(conversations),
+        JSON.stringify(
+          deduplicateConversations(conversations),
+        ),
       )
     } catch (error) {
       console.error('Failed to save conversations:', error)
     }
   }, [conversations, authLoading, dataReady, user])
 
-  // Create a conversation, optionally associated with a project.
+  // Create a conversation only when the user sends their first message.
   const createChat = async (
     projectId?: string | null,
-  ): Promise<string> => {
+  ): Promise<ChatSession> => {
+    const targetProjectId = projectId ?? pendingProjectId
+
     let conversation: ChatSession
 
     if (user) {
       conversation = await createCloudConversation(
         'New conversation',
-        projectId ?? null,
+        targetProjectId,
       )
     } else {
       const now = new Date().toISOString()
@@ -176,46 +297,63 @@ export default function App() {
         updatedAt: now,
         selectedPapers: [],
         messages: [],
-        projectId: projectId ?? null,
+        projectId: targetProjectId,
       }
     }
 
-    setConversations((current) => [
-      conversation,
-      ...current,
-    ])
+    setConversations((current) =>
+      deduplicateConversations([
+        conversation,
+        ...current,
+      ]),
+    )
 
     setActiveChatId(conversation.id)
     setActiveSection('chat')
+    setPendingProjectId(null)
 
-    return conversation.id
+    return conversation
   }
 
-  const handleNewChat = async () => {
-    try {
-      await createChat()
-    } catch (error) {
-      console.error('Failed to create conversation:', error)
+  // Called whenever a conversation receives a new message.
+  const handleConversationUpdated = (
+    conversation: ChatSession,
+  ) => {
+    // Update the main conversation list by ID.
+    setConversations((current) =>
+      deduplicateConversations([
+        conversation,
+        ...current,
+      ]),
+    )
 
-      alert(
-        'Could not create a new conversation. Please try again.',
+    // Keep signed-out project conversations synchronized.
+    if (conversation.projectId && !user) {
+      updateLocalProjectConversation(
+        conversation.projectId,
+        conversation,
       )
     }
+
+    refreshProjectNavigation()
   }
 
-  const handleCreateProjectChat = async (projectId: string) => {
-    try {
-      await createChat(projectId)
-    } catch (error) {
-      console.error('Failed to create project conversation:', error)
+  // Start a normal empty chat without creating a database record.
+  const handleNewChat = () => {
+    setPendingProjectId(null)
+    setActiveChatId(null)
+    setActiveSection('chat')
+  }
 
-      alert(
-        'Could not create a conversation in this project. Please try again.',
-      )
-    }
+  // Start an empty chat associated with a project.
+  const handleCreateProjectChat = (projectId: string) => {
+    setPendingProjectId(projectId)
+    setActiveChatId(null)
+    setActiveSection('chat')
   }
 
   const handleSelectChat = (chatId: string) => {
+    setPendingProjectId(null)
     setActiveSection('chat')
     setActiveChatId(chatId)
   }
@@ -224,8 +362,6 @@ export default function App() {
   const handleNavigate = (section: SidebarSection) => {
     setActiveSection(section)
 
-    // Clicking the main Projects heading should show the overview,
-    // rather than reopening the previously selected project.
     if (section === 'projects') {
       setSelectedProjectId(null)
     }
@@ -252,14 +388,17 @@ export default function App() {
     setSelectedProjectId(null)
   }
 
+  // Reset the create-project request after Projects handles it.
+  const handleCreateProjectRequestHandled = () => {
+    setOpenCreateProjectRequest(0)
+  }
+
   const activeConversation = conversations.find(
     (conversation) => conversation.id === activeChatId,
   ) ?? null
 
-  // Identify the project associated with the active conversation.
-  // This allows the sidebar to automatically expand the correct project.
   const activeProjectIdForChat =
-    activeConversation?.projectId ?? null
+    activeConversation?.projectId ?? pendingProjectId
 
   const disableNewChat =
     activeConversation !== null &&
@@ -272,14 +411,12 @@ export default function App() {
       ? activeConversation.title
       : undefined
 
-  // Include ALL conversations, including project conversations.
-  // Project chats appear both under their project and in Recent Chats.
-  const recentChats: RecentChat[] = [...conversations]
-    .sort(
-      (a, b) =>
-        new Date(b.updatedAt).getTime() -
-        new Date(a.updatedAt).getTime(),
-    )
+  // Show all conversations, including project conversations.
+  // Each conversation appears once, sorted by latest activity.
+  const recentChats: RecentChat[] = sortConversations(
+    deduplicateConversations(conversations),
+  )
+    .filter((conversation) => conversation.messages.length > 0)
     .map((conversation) => ({
       id: conversation.id,
       title: conversation.title,
@@ -297,11 +434,13 @@ export default function App() {
     <AppLayout
       activeSection={activeSection}
       activeChatTitle={activeChatTitle}
+      activeChatProjectTitle={undefined}
+      activeChatId={activeChatId ?? undefined}
       activeProjectIdForChat={activeProjectIdForChat}
+      projectNavigationVersion={projectNavigationVersion}
       disableNewChat={disableNewChat}
       onNavigate={handleNavigate}
       recentChats={recentChats}
-      activeChatId={activeChatId ?? undefined}
       onNewChat={handleNewChat}
       onSelectChat={handleSelectChat}
       onSelectProject={handleSelectProject}
@@ -316,7 +455,8 @@ export default function App() {
           conversations={conversations}
           setConversations={setConversations}
           activeConversationId={activeChatId}
-          onCreateChat={createChat}
+          onCreateChat={() => createChat(pendingProjectId)}
+          onConversationUpdated={handleConversationUpdated}
           isAuthenticated={!!user}
         />
       )}
@@ -336,6 +476,8 @@ export default function App() {
           onCreateChat={handleCreateProjectChat}
           onSelectChat={handleSelectChat}
           onClearSelectedProject={handleClearSelectedProject}
+          onCreateRequestHandled={handleCreateProjectRequestHandled}
+          onProjectCreated={refreshProjectNavigation}
         />
       )}
 

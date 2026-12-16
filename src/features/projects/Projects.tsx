@@ -38,9 +38,11 @@ interface ProjectsProps {
   documents: ResearchDocument[]
   selectedProjectId?: string | null
   openCreateRequest?: number
+  onCreateRequestHandled?: () => void
   onCreateChat: (projectId: string) => void
   onSelectChat: (chatId: string) => void
   onClearSelectedProject?: () => void
+  onProjectCreated?: () => void
 }
 
 function loadLocalProjects(): ResearchProject[] {
@@ -63,9 +65,11 @@ export default function Projects({
   documents,
   selectedProjectId,
   openCreateRequest = 0,
+  onCreateRequestHandled,
   onCreateChat,
   onSelectChat,
   onClearSelectedProject,
+  onProjectCreated,
 }: ProjectsProps) {
   const { user, loading: authLoading } = useAuth()
 
@@ -91,14 +95,16 @@ export default function Projects({
     setActiveProjectId(selectedProjectId ?? null)
   }, [selectedProjectId])
 
-  // Open the create-project modal when requested by the sidebar.
+  // Handle create-project requests exactly once.
   useEffect(() => {
-    if (openCreateRequest > 0) {
-      setActiveProjectId(null)
-      setEditingProject(null)
-      setIsModalOpen(true)
-    }
-  }, [openCreateRequest])
+    if (openCreateRequest <= 0) return
+
+    setActiveProjectId(null)
+    setEditingProject(null)
+    setIsModalOpen(true)
+
+    onCreateRequestHandled?.()
+  }, [openCreateRequest, onCreateRequestHandled])
 
   // Load projects whenever authentication changes.
   useEffect(() => {
@@ -109,9 +115,6 @@ export default function Projects({
     async function loadData() {
       setDataLoading(true)
       setError(null)
-
-      // Do NOT reset activeProjectId here.
-      // Doing so can override a project selected from the sidebar.
 
       if (user) {
         try {
@@ -217,17 +220,14 @@ export default function Projects({
           ),
         )
       } else {
-        if (user) {
-          const newProject = await createCloudProject(data)
+        let newProject: ResearchProject
 
-          setProjects((current) => [
-            newProject,
-            ...current,
-          ])
+        if (user) {
+          newProject = await createCloudProject(data)
         } else {
           const now = new Date().toISOString()
 
-          const newProject: ResearchProject = {
+          newProject = {
             id: crypto.randomUUID(),
             ...data,
             documentIds: [],
@@ -236,12 +236,41 @@ export default function Projects({
             createdAt: now,
             updatedAt: now,
           }
-
-          setProjects((current) => [
-            newProject,
-            ...current,
-          ])
         }
+
+        // Update component state.
+        setProjects((current) => [
+          newProject,
+          ...current,
+        ])
+
+        // Persist immediately when signed out so the sidebar
+        // can read the newly created project straight away.
+        if (!user) {
+          try {
+            const currentProjects = loadLocalProjects()
+
+            const updatedProjects = [
+              newProject,
+              ...currentProjects.filter(
+                (project) => project.id !== newProject.id,
+              ),
+            ]
+
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify(updatedProjects),
+            )
+          } catch (storageError) {
+            console.error(
+              'Failed to persist newly created project:',
+              storageError,
+            )
+          }
+        }
+
+        // Refresh the sidebar's independent project list.
+        onProjectCreated?.()
       }
 
       closeModal()
