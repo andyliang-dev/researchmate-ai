@@ -28,6 +28,7 @@ interface ChatProps {
   conversations: ChatSession[]
   setConversations: Dispatch<SetStateAction<ChatSession[]>>
   activeConversationId: string | null
+  conversationOpenVersion: number
   onCreateChat: () => Promise<ChatSession>
   onConversationUpdated?: (
     conversation: ChatSession,
@@ -39,6 +40,7 @@ export default function Chat({
   conversations,
   setConversations,
   activeConversationId,
+  conversationOpenVersion,
   onCreateChat,
   onConversationUpdated,
   isAuthenticated,
@@ -309,6 +311,8 @@ export default function Chat({
           />
         ) : (
           <ChatConversation
+            activeConversationId={activeConversationId!}
+            conversationOpenVersion={conversationOpenVersion}
             messages={displayMessages}
             input={input}
             onInputChange={setInput}

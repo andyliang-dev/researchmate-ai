@@ -130,6 +130,10 @@ export default function App() {
   const [activeChatId, setActiveChatId] =
     useState<string | null>(null)
 
+  // Tracks explicit conversation-opening events.
+  const [conversationOpenVersion, setConversationOpenVersion] =
+    useState(0)
+
   const [selectedProjectId, setSelectedProjectId] =
     useState<string | null>(null)
 
@@ -352,10 +356,13 @@ export default function App() {
     setActiveSection('chat')
   }
 
+  // Open a conversation and record the navigation event.
   const handleSelectChat = (chatId: string) => {
     setPendingProjectId(null)
     setActiveSection('chat')
     setActiveChatId(chatId)
+
+    setConversationOpenVersion((version) => version + 1)
   }
 
   // Navigate between workspace sections.
@@ -451,10 +458,10 @@ export default function App() {
     >
       {activeSection === 'chat' && (
         <Chat
-          key={activeChatId ?? 'no-active-chat'}
           conversations={conversations}
           setConversations={setConversations}
           activeConversationId={activeChatId}
+          conversationOpenVersion={conversationOpenVersion}
           onCreateChat={() => createChat(pendingProjectId)}
           onConversationUpdated={handleConversationUpdated}
           isAuthenticated={!!user}

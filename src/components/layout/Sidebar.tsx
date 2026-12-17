@@ -17,7 +17,10 @@ import {
 } from 'lucide-react'
 
 import { listProjects } from '../../services'
-import type { ResearchProject } from '../../features/projects/projects.types'
+
+import type {
+  ResearchProject,
+} from '../../features/projects/projects.types'
 
 import './sidebar.css'
 
@@ -111,18 +114,16 @@ function Sidebar({
   projectNavigationVersion = 0,
   activeProjectIdForChat = null,
 }: SidebarProps) {
-
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
 
   const [projects, setProjects] = useState<ResearchProject[]>([])
 
   const [expandedProjects, setExpandedProjects] = useState<string[]>([])
 
-  // Independent section collapse states.
   const [isProjectsCollapsed, setIsProjectsCollapsed] = useState(false)
   const [isRecentChatsCollapsed, setIsRecentChatsCollapsed] = useState(false)
 
-  // Load projects and refresh whenever project navigation changes.
+  // Load projects using the existing conversation-loading behaviour.
   useEffect(() => {
     let cancelled = false
 
@@ -183,7 +184,6 @@ function Sidebar({
     handleNavigate('chat')
   }
 
-  // Open the selected project itself.
   const handleSelectProject = (projectId: string) => {
     onSelectProject?.(projectId)
     onClose?.()
@@ -200,7 +200,6 @@ function Sidebar({
     onClose?.()
   }
 
-  // Expand/collapse individual project conversations.
   const toggleProject = (projectId: string) => {
     setExpandedProjects((current) =>
       current.includes(projectId)
@@ -232,6 +231,7 @@ function Sidebar({
         aria-label="Main navigation"
         aria-hidden={!isMobileOpen && undefined}
       >
+        {/* Header */}
         <div className="sidebar__header">
           <div className="sidebar__brand">
             <div className="sidebar__brand-icon">
@@ -253,7 +253,7 @@ function Sidebar({
           </button>
         </div>
 
-        {/* Main navigation */}
+        {/* Main navigation - stays stationary */}
         <nav className="sidebar__navigation">
           <p className="sidebar__section-label">
             WORKSPACE
@@ -312,207 +312,237 @@ function Sidebar({
           </div>
         </nav>
 
-        {/* Projects */}
-        <section className="sidebar__projects">
-          <div className="sidebar__projects-header">
+        {/* Scrollable middle content */}
+        <div className="sidebar__content">
 
-            <button
-              type="button"
-              className="sidebar__projects-heading"
-              onClick={() => handleNavigate('projects')}
-              data-active={activeSection === 'projects'}
-            >
-              <Folder size={15} />
-              <span>PROJECTS</span>
-            </button>
+          {/* Projects */}
+          <section className="sidebar__projects">
+            <div className="sidebar__projects-header">
+              <button
+                type="button"
+                className="sidebar__projects-heading"
+                onClick={() => handleNavigate('projects')}
+                data-active={activeSection === 'projects'}
+              >
+                <Folder size={15} />
+                <span>PROJECTS</span>
+              </button>
 
-            <div className="sidebar__section-actions">
+              <div className="sidebar__section-actions">
+                <button
+                  type="button"
+                  className="sidebar__icon-button sidebar__collapse-button"
+                  aria-label={
+                    isProjectsCollapsed
+                      ? 'Expand projects'
+                      : 'Collapse projects'
+                  }
+                  aria-expanded={!isProjectsCollapsed}
+                  title={
+                    isProjectsCollapsed
+                      ? 'Expand projects'
+                      : 'Collapse projects'
+                  }
+                  onClick={() =>
+                    setIsProjectsCollapsed((current) => !current)
+                  }
+                >
+                  {isProjectsCollapsed ? (
+                    <ChevronRight size={16} />
+                  ) : (
+                    <ChevronDown size={16} />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  className="sidebar__icon-button"
+                  aria-label="Create a project"
+                  title="Create project"
+                  onClick={onCreateProject}
+                >
+                  <Plus size={17} />
+                </button>
+              </div>
+            </div>
+
+            {!isProjectsCollapsed && (
+              <div className="sidebar__project-list">
+                {projects.length > 0 ? (
+                  projects.map((project) => {
+                    const isExpanded = expandedProjects.includes(project.id)
+
+                    const displayedConversations = [...project.conversations]
+                      .sort(
+                        (a, b) =>
+                          new Date(b.updatedAt).getTime() -
+                          new Date(a.updatedAt).getTime(),
+                      )
+
+                    return (
+                      <div
+                        className="sidebar__project-group"
+                        key={project.id}
+                      >
+                        <div className="sidebar__project-row">
+                          <button
+                            type="button"
+                            className="sidebar__project-toggle"
+                            aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${project.name}`}
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleProject(project.id)}
+                          >
+                            {isExpanded ? (
+                              <ChevronDown size={14} />
+                            ) : (
+                              <ChevronUp
+                                size={14}
+                                className="sidebar__project-chevron-closed"
+                              />
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            className="sidebar__project-name"
+                            title={project.name}
+                            onClick={() =>
+                              handleSelectProject(project.id)
+                            }
+                          >
+                            <Folder size={15} />
+                            <span>{project.name}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="sidebar__project-add-chat"
+                            aria-label={`New chat in ${project.name}`}
+                            title="New chat in project"
+                            onClick={() =>
+                              handleCreateProjectChat(project.id)
+                            }
+                          >
+                            <Plus size={15} />
+                          </button>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="sidebar__project-chats">
+                            {displayedConversations.length > 0 ? (
+                              displayedConversations.map((conversation) => (
+                                <button
+                                  key={conversation.id}
+                                  type="button"
+                                  className="sidebar__project-chat"
+                                  data-active={
+                                    activeChatId === conversation.id
+                                  }
+                                  aria-current={
+                                    activeChatId === conversation.id
+                                      ? 'page'
+                                      : undefined
+                                  }
+                                  onClick={() =>
+                                    handleSelectChat(conversation.id)
+                                  }
+                                  title={conversation.title}
+                                >
+                                  <MessageSquare size={14} />
+                                  <span>{conversation.title}</span>
+                                </button>
+                              ))
+                            ) : (
+                              <p className="sidebar__project-empty">
+                                No conversations yet
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })
+                ) : (
+                  <p className="sidebar__empty-state sidebar__projects-empty">
+                    No projects yet.
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Recent Chats */}
+          <section className="sidebar__recent">
+            <div className="sidebar__recent-header">
+              <p className="sidebar__section-label">
+                RECENT CHATS
+              </p>
 
               <button
                 type="button"
                 className="sidebar__icon-button sidebar__collapse-button"
-                aria-label={isProjectsCollapsed ? 'Expand projects' : 'Collapse projects'}
-                aria-expanded={!isProjectsCollapsed}
-                title={isProjectsCollapsed ? 'Expand projects' : 'Collapse projects'}
-                onClick={() => setIsProjectsCollapsed((current) => !current)}
+                aria-label={
+                  isRecentChatsCollapsed
+                    ? 'Expand recent chats'
+                    : 'Collapse recent chats'
+                }
+                aria-expanded={!isRecentChatsCollapsed}
+                title={
+                  isRecentChatsCollapsed
+                    ? 'Expand recent chats'
+                    : 'Collapse recent chats'
+                }
+                onClick={() =>
+                  setIsRecentChatsCollapsed((current) => !current)
+                }
               >
-                {isProjectsCollapsed ? (
+                {isRecentChatsCollapsed ? (
                   <ChevronRight size={16} />
                 ) : (
                   <ChevronDown size={16} />
                 )}
               </button>
-
-              <button
-                type="button"
-                className="sidebar__icon-button"
-                aria-label="Create a project"
-                title="Create project"
-                onClick={onCreateProject}
-              >
-                <Plus size={17} />
-              </button>
-
             </div>
-          </div>
 
-          {!isProjectsCollapsed && (
-            <div className="sidebar__project-list">
-              {projects.length > 0 ? (
-                projects.map((project) => {
-                  const isExpanded = expandedProjects.includes(project.id)
-
-                  return (
-                    <div
-                      className="sidebar__project-group"
-                      key={project.id}
+            {!isRecentChatsCollapsed && (
+              <div className="sidebar__recent-list">
+                {recentChats.length > 0 ? (
+                  recentChats.map((chat) => (
+                    <button
+                      key={chat.id}
+                      type="button"
+                      className="sidebar__chat-item"
+                      data-active={activeChatId === chat.id}
+                      aria-current={
+                        activeChatId === chat.id ? 'page' : undefined
+                      }
+                      onClick={() => handleSelectChat(chat.id)}
+                      title={chat.title}
+                      disabled={!onSelectChat}
                     >
-                      <div className="sidebar__project-row">
+                      <MessageSquare size={16} strokeWidth={1.7} />
+                      <span>{chat.title}</span>
+                    </button>
+                  ))
+                ) : (
+                  <p className="sidebar__empty-state">
+                    Your recent conversations will appear here.
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
 
-                        <button
-                          type="button"
-                          className="sidebar__project-toggle"
-                          aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${project.name}`}
-                          aria-expanded={isExpanded}
-                          onClick={() => toggleProject(project.id)}
-                        >
-                          {isExpanded ? (
-                            <ChevronDown size={14} />
-                          ) : (
-                            <ChevronUp
-                              size={14}
-                              className="sidebar__project-chevron-closed"
-                            />
-                          )}
-                        </button>
-
-                        {/* Clicking the project name opens the project workspace. */}
-                        <button
-                          type="button"
-                          className="sidebar__project-name"
-                          title={project.name}
-                          onClick={() => handleSelectProject(project.id)}
-                        >
-                          <Folder size={15} />
-                          <span>{project.name}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className="sidebar__project-add-chat"
-                          aria-label={`New chat in ${project.name}`}
-                          title="New chat in project"
-                          onClick={() => handleCreateProjectChat(project.id)}
-                        >
-                          <Plus size={15} />
-                        </button>
-                      </div>
-
-                      {isExpanded && (
-                        <div className="sidebar__project-chats">
-                          {project.conversations.length > 0 ? (
-                            [...project.conversations]
-                              .sort(
-                                (a, b) =>
-                                  new Date(b.updatedAt).getTime() -
-                                  new Date(a.updatedAt).getTime(),
-                              )
-                              .map((conversation) => (
-                              <button
-                                key={conversation.id}
-                                type="button"
-                                className="sidebar__project-chat"
-                                data-active={activeChatId === conversation.id}
-                                aria-current={
-                                  activeChatId === conversation.id
-                                    ? 'page'
-                                    : undefined
-                                }
-                                onClick={() => handleSelectChat(conversation.id)}
-                                title={conversation.title}
-                              >
-                                <MessageSquare size={14} />
-                                <span>{conversation.title}</span>
-                              </button>
-                            ))
-                          ) : (
-                            <p className="sidebar__project-empty">
-                              No conversations yet
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })
-              ) : (
-                <p className="sidebar__empty-state sidebar__projects-empty">
-                  No projects yet.
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* Recent Chats */}
-        <section className="sidebar__recent">
-          <div className="sidebar__recent-header">
-
-            <p className="sidebar__section-label">
-              RECENT CHATS
-            </p>
-
-            <button
-              type="button"
-              className="sidebar__icon-button sidebar__collapse-button"
-              aria-label={isRecentChatsCollapsed ? 'Expand recent chats' : 'Collapse recent chats'}
-              aria-expanded={!isRecentChatsCollapsed}
-              title={isRecentChatsCollapsed ? 'Expand recent chats' : 'Collapse recent chats'}
-              onClick={() => setIsRecentChatsCollapsed((current) => !current)}
-            >
-              {isRecentChatsCollapsed ? (
-                <ChevronRight size={16} />
-              ) : (
-                <ChevronDown size={16} />
-              )}
-            </button>
-
-          </div>
-
-          {!isRecentChatsCollapsed && (
-            <div className="sidebar__recent-list">
-              {recentChats.length > 0 ? (
-                recentChats.map((chat) => (
-                  <button
-                    key={chat.id}
-                    type="button"
-                    className="sidebar__chat-item"
-                    data-active={activeChatId === chat.id}
-                    aria-current={activeChatId === chat.id ? 'page' : undefined}
-                    onClick={() => handleSelectChat(chat.id)}
-                    title={chat.title}
-                    disabled={!onSelectChat}
-                  >
-                    <MessageSquare size={16} strokeWidth={1.7} />
-                    <span>{chat.title}</span>
-                  </button>
-                ))
-              ) : (
-                <p className="sidebar__empty-state">
-                  Your recent conversations will appear here.
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* Footer */}
+        {/* Footer - stays stationary */}
         <div className="sidebar__footer">
           <button
             type="button"
             className="sidebar__nav-item"
             data-active={activeSection === 'settings'}
-            aria-current={activeSection === 'settings' ? 'page' : undefined}
+            aria-current={
+              activeSection === 'settings' ? 'page' : undefined
+            }
             onClick={() => handleNavigate('settings')}
           >
             <Settings size={18} strokeWidth={1.8} />
@@ -524,7 +554,9 @@ function Sidebar({
               <button
                 type="button"
                 className="sidebar__profile sidebar__profile-button"
-                onClick={() => setIsAccountMenuOpen((open) => !open)}
+                onClick={() =>
+                  setIsAccountMenuOpen((open) => !open)
+                }
                 aria-expanded={isAccountMenuOpen}
                 aria-haspopup="true"
               >

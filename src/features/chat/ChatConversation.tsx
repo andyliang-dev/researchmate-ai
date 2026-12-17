@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 import { ChatComposer } from './ChatComposer'
 import { ChatMessageView } from './ChatMessage'
@@ -11,6 +11,8 @@ import type {
 } from './chat.types'
 
 interface ChatConversationProps {
+  activeConversationId: string
+  conversationOpenVersion: number
   messages: (ChatMessage | SerializableChatMessage)[]
   input: string
   onInputChange: (value: string) => void
@@ -22,6 +24,8 @@ interface ChatConversationProps {
 }
 
 export function ChatConversation({
+  activeConversationId,
+  conversationOpenVersion,
   messages,
   input,
   onInputChange,
@@ -33,14 +37,18 @@ export function ChatConversation({
 }: ChatConversationProps) {
   const messagesContainerRef = useRef<HTMLDivElement>(null)
 
-  // Scroll to the latest message whenever the conversation changes.
-  useEffect(() => {
-    const container = messagesContainerRef.current
+  // Scroll to the bottom only when a conversation is opened.
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const container = messagesContainerRef.current
 
-    if (!container) return
+      if (!container) return
 
-    container.scrollTop = container.scrollHeight
-  }, [messages])
+      container.scrollTop = container.scrollHeight
+    })
+
+    return () => cancelAnimationFrame(frame)
+  }, [conversationOpenVersion])
 
   return (
     <div className="chat-conversation">
