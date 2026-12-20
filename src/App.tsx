@@ -23,6 +23,7 @@ import { useAuth } from './features/auth/AuthContext'
 import {
   createConversation as createCloudConversation,
   listConversations,
+  deleteProject as deleteCloudProject,
 } from './services'
 
 const DOCUMENTS_STORAGE_KEY = 'researchmate-documents'
@@ -148,7 +149,7 @@ export default function App() {
 
   const [dataReady, setDataReady] = useState(false)
 
-  // Refresh the sidebar's project and conversation navigation.
+  // Refresh the sidebar and Projects page project lists.
   const refreshProjectNavigation = () => {
     setProjectNavigationVersion((current) => current + 1)
   }
@@ -323,7 +324,6 @@ export default function App() {
   const handleConversationUpdated = (
     conversation: ChatSession,
   ) => {
-    // Update the main conversation list by ID.
     setConversations((current) =>
       deduplicateConversations([
         conversation,
@@ -378,6 +378,41 @@ export default function App() {
   const handleSelectProject = (projectId: string) => {
     setSelectedProjectId(projectId)
     setActiveSection('projects')
+  }
+
+  // Delete a project and refresh project navigation everywhere.
+  const handleDeleteProject = async (projectId: string) => {
+    if (user) {
+      await deleteCloudProject(projectId)
+    } else {
+      try {
+        const saved = localStorage.getItem(PROJECTS_STORAGE_KEY)
+        const projects = saved ? JSON.parse(saved) : []
+
+        if (Array.isArray(projects)) {
+          localStorage.setItem(
+            PROJECTS_STORAGE_KEY,
+            JSON.stringify(
+              projects.filter((project) => project.id !== projectId),
+            ),
+          )
+        }
+      } catch (error) {
+        console.error('Failed to delete local project:', error)
+        throw error
+      }
+    }
+
+    if (selectedProjectId === projectId) {
+      setSelectedProjectId(null)
+      setActiveSection('projects')
+    }
+
+    setPendingProjectId((current) =>
+      current === projectId ? null : current,
+    )
+
+    refreshProjectNavigation()
   }
 
   // Open the create-project modal.
@@ -453,6 +488,7 @@ export default function App() {
       onSelectProject={handleSelectProject}
       onCreateProject={handleOpenCreateProject}
       onCreateProjectChat={handleCreateProjectChat}
+      onDeleteProject={handleDeleteProject}
       contentWidth="wide"
       backgroundVariant="welcome"
     >
@@ -479,12 +515,14 @@ export default function App() {
         <Projects
           documents={documents}
           selectedProjectId={selectedProjectId}
+          projectNavigationVersion={projectNavigationVersion}
           openCreateRequest={openCreateProjectRequest}
           onCreateChat={handleCreateProjectChat}
           onSelectChat={handleSelectChat}
           onClearSelectedProject={handleClearSelectedProject}
           onCreateRequestHandled={handleCreateProjectRequestHandled}
           onProjectCreated={refreshProjectNavigation}
+          onDeleteProject={handleDeleteProject}
         />
       )}
 

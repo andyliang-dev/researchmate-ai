@@ -1,9 +1,11 @@
+
 import {
   ArrowUpRight,
   FileText,
   MessageSquare,
   NotebookPen,
   MoreHorizontal,
+  Trash2,
 } from 'lucide-react'
 
 import type { ResearchProject } from './projects.types'
@@ -13,6 +15,8 @@ interface ProjectCardProps {
   documentCount: number
   onClick: () => void
   onEdit: () => void
+  onDelete: () => void
+  deleting?: boolean
 }
 
 export default function ProjectCard({
@@ -20,6 +24,8 @@ export default function ProjectCard({
   documentCount,
   onClick,
   onEdit,
+  onDelete,
+  deleting = false,
 }: ProjectCardProps) {
   return (
     <article
@@ -31,18 +37,34 @@ export default function ProjectCard({
           <FileText size={21} strokeWidth={1.7} />
         </div>
 
-        <button
-          type="button"
-          className="project-card__menu"
-          aria-label={`Edit ${project.name}`}
-          title="Edit project"
-          onClick={(event) => {
-            event.stopPropagation()
-            onEdit()
-          }}
-        >
-          <MoreHorizontal size={19} />
-        </button>
+        <div className="project-card__actions">
+          <button
+            type="button"
+            className="project-card__menu"
+            aria-label={`Edit ${project.name}`}
+            title="Edit project"
+            onClick={(event) => {
+              event.stopPropagation()
+              onEdit()
+            }}
+          >
+            <MoreHorizontal size={19} />
+          </button>
+
+          <button
+            type="button"
+            className="project-card__menu project-card__delete"
+            aria-label={`Delete ${project.name}`}
+            title="Delete project"
+            disabled={deleting}
+            onClick={(event) => {
+              event.stopPropagation()
+              onDelete()
+            }}
+          >
+            <Trash2 size={17} />
+          </button>
+        </div>
       </div>
 
       <button
@@ -103,3 +125,5 @@ export default function ProjectCard({
     </article>
   )
 }
+
+

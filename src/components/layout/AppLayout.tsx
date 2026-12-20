@@ -1,3 +1,4 @@
+
 import { useState, type ReactNode } from 'react'
 
 import AmbientBackground from './AmbientBackground'
@@ -40,6 +41,7 @@ type AppLayoutProps = {
   onSelectProject?: (projectId: string) => void
   onCreateProject?: () => void
   onCreateProjectChat?: (projectId: string) => void
+  onDeleteProject?: (projectId: string) => Promise<void>
 
   onSearchClick?: () => void
   onHelpClick?: () => void
@@ -74,6 +76,7 @@ function AppLayout({
   onSelectProject,
   onCreateProject,
   onCreateProjectChat,
+  onDeleteProject,
   onSearchClick,
   onHelpClick,
   onUploadClick,
@@ -122,6 +125,7 @@ function AppLayout({
         onSelectProject={onSelectProject}
         onCreateProject={onCreateProject}
         onCreateProjectChat={onCreateProjectChat}
+        onDeleteProject={onDeleteProject}
         onClose={() => setIsMobileSidebarOpen(false)}
         projectNavigationVersion={projectNavigationVersion}
         activeProjectIdForChat={activeProjectIdForChat}
@@ -156,3 +160,5 @@ function AppLayout({
 }
 
 export default AppLayout
+
+

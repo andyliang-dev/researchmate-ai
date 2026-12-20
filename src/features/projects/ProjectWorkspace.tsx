@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 
 import {
@@ -6,6 +7,7 @@ import {
   MessageSquare,
   NotebookPen,
   LayoutDashboard,
+  Trash2,
 } from 'lucide-react'
 
 import type { ResearchDocument } from '../documents/documents.types'
@@ -38,6 +40,8 @@ interface ProjectWorkspaceProps {
 
   onCreateChat: (projectId: string) => void
   onSelectChat: (chatId: string) => void
+  onDelete: () => void
+  deleting?: boolean
 }
 
 const tabs: {
@@ -78,6 +82,8 @@ export default function ProjectWorkspace({
   onUpdateNotes,
   onCreateChat,
   onSelectChat,
+  onDelete,
+  deleting = false,
 }: ProjectWorkspaceProps) {
   const [activeTab, setActiveTab] =
     useState<ProjectTab>('overview')
@@ -120,13 +126,25 @@ export default function ProjectWorkspace({
           </div>
         </div>
 
-        <button
-          type="button"
-          className="project-button project-button--secondary"
-          onClick={onEdit}
-        >
-          Edit project
-        </button>
+        <div className="project-workspace__actions">
+          <button
+            type="button"
+            className="project-button project-button--secondary"
+            onClick={onEdit}
+          >
+            Edit project
+          </button>
+
+          <button
+            type="button"
+            className="project-button project-button--danger"
+            onClick={onDelete}
+            disabled={deleting}
+          >
+            <Trash2 size={16} />
+            {deleting ? 'Deleting…' : 'Delete project'}
+          </button>
+        </div>
       </header>
 
       <div className="project-workspace__stats">
@@ -216,3 +234,5 @@ export default function ProjectWorkspace({
     </div>
   )
 }
+
+

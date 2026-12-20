@@ -4,6 +4,7 @@ import {
   FolderOpen,
   FolderPlus,
   Search,
+  Trash2,
   X,
 } from 'lucide-react'
 
@@ -28,6 +29,7 @@ import {
   addProjectDocument,
   removeProjectDocument,
   saveProjectNotes,
+  deleteProject as deleteCloudProject,
 } from '../../services'
 
 import './projects.css'
@@ -37,12 +39,14 @@ const STORAGE_KEY = 'researchmate-projects'
 interface ProjectsProps {
   documents: ResearchDocument[]
   selectedProjectId?: string | null
+  projectNavigationVersion?: number
   openCreateRequest?: number
   onCreateRequestHandled?: () => void
   onCreateChat: (projectId: string) => void
   onSelectChat: (chatId: string) => void
   onClearSelectedProject?: () => void
   onProjectCreated?: () => void
+  onDeleteProject?: (projectId: string) => Promise<void>
 }
 
 function loadLocalProjects(): ResearchProject[] {
@@ -64,12 +68,14 @@ function loadLocalProjects(): ResearchProject[] {
 export default function Projects({
   documents,
   selectedProjectId,
+  projectNavigationVersion = 0,
   openCreateRequest = 0,
   onCreateRequestHandled,
   onCreateChat,
   onSelectChat,
   onClearSelectedProject,
   onProjectCreated,
+  onDeleteProject,
 }: ProjectsProps) {
   const { user, loading: authLoading } = useAuth()
 
@@ -84,6 +90,8 @@ export default function Projects({
     useState<string | null>(null)
 
   const [search, setSearch] = useState('')
+
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null)
 
   const [isModalOpen, setIsModalOpen] = useState(false)
 
@@ -106,7 +114,7 @@ export default function Projects({
     onCreateRequestHandled?.()
   }, [openCreateRequest, onCreateRequestHandled])
 
-  // Load projects whenever authentication changes.
+  // Load projects whenever authentication or project navigation changes.
   useEffect(() => {
     if (authLoading) return
 
@@ -127,8 +135,6 @@ export default function Projects({
           console.error('Failed to load projects:', err)
 
           if (!cancelled) {
-            setProjects([])
-
             setError(
               'Could not load your projects. Please try refreshing.',
             )
@@ -150,7 +156,7 @@ export default function Projects({
     return () => {
       cancelled = true
     }
-  }, [user?.id, authLoading])
+  }, [user?.id, authLoading, projectNavigationVersion])
 
   // Save projects locally only when signed out.
   useEffect(() => {
@@ -238,14 +244,12 @@ export default function Projects({
           }
         }
 
-        // Update component state.
         setProjects((current) => [
           newProject,
           ...current,
         ])
 
-        // Persist immediately when signed out so the sidebar
-        // can read the newly created project straight away.
+        // Persist immediately when signed out.
         if (!user) {
           try {
             const currentProjects = loadLocalProjects()
@@ -417,6 +421,46 @@ export default function Projects({
     }
   }
 
+  const handleDeleteProject = async (project: ResearchProject) => {
+    const confirmed = window.confirm(
+      `Delete "${project.name}"? This will remove the project and its project associations. Your original documents will not be deleted.`,
+    )
+
+    if (!confirmed) return
+
+    try {
+      setError(null)
+      setDeletingProjectId(project.id)
+
+      if (onDeleteProject) {
+        await onDeleteProject(project.id)
+      } else if (user) {
+        await deleteCloudProject(project.id)
+      }
+
+      setProjects((current) =>
+        current.filter((item) => item.id !== project.id),
+      )
+
+      if (!user) {
+        const remaining = projects.filter(
+          (item) => item.id !== project.id,
+        )
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining))
+      }
+
+      if (activeProjectId === project.id) {
+        setActiveProjectId(null)
+        onClearSelectedProject?.()
+      }
+    } catch (err) {
+      console.error('Failed to delete project:', err)
+      setError('Could not delete the project. Please try again.')
+    } finally {
+      setDeletingProjectId(null)
+    }
+  }
+
   const handleBack = () => {
     setActiveProjectId(null)
     onClearSelectedProject?.()
@@ -462,6 +506,8 @@ export default function Projects({
           onUpdateNotes={updateNotes}
           onCreateChat={onCreateChat}
           onSelectChat={onSelectChat}
+          onDelete={() => handleDeleteProject(activeProject)}
+          deleting={deletingProjectId === activeProject.id}
         />
       ) : (
         <>
@@ -539,6 +585,8 @@ export default function Projects({
                       setActiveProjectId(project.id)
                     }
                     onEdit={() => openEditModal(project)}
+                    onDelete={() => handleDeleteProject(project)}
+                    deleting={deletingProjectId === project.id}
                   />
                 )
               })}

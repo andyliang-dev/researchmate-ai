@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 
 import {
@@ -14,6 +15,7 @@ import {
   ChevronUp,
   ChevronDown,
   ChevronRight,
+  Trash2,
 } from 'lucide-react'
 
 import { listProjects } from '../../services'
@@ -54,6 +56,7 @@ type SidebarProps = {
   onSelectProject?: (projectId: string) => void
   onCreateProject?: () => void
   onCreateProjectChat?: (projectId: string) => void
+  onDeleteProject?: (projectId: string) => Promise<void>
 
   onClose?: () => void
 
@@ -110,6 +113,7 @@ function Sidebar({
   onSelectProject,
   onCreateProject,
   onCreateProjectChat,
+  onDeleteProject,
   onClose,
   projectNavigationVersion = 0,
   activeProjectIdForChat = null,
@@ -425,6 +429,26 @@ function Sidebar({
                           >
                             <Plus size={15} />
                           </button>
+
+                          <button
+                            type="button"
+                            className="sidebar__project-delete"
+                            aria-label={`Delete ${project.name}`}
+                            title="Delete project"
+                            onClick={() => {
+                              const confirmed = window.confirm(
+                                `Delete "${project.name}"? Your original documents will not be deleted.`,
+                              )
+                              if (confirmed) {
+                                void onDeleteProject?.(project.id).catch((error) => {
+                                  console.error('Failed to delete sidebar project:', error)
+                                  window.alert('Could not delete the project. Please try again.')
+                                })
+                              }
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
 
                         {isExpanded && (
@@ -630,3 +654,5 @@ function Sidebar({
 }
 
 export default Sidebar
+
+

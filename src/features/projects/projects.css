@@ -293,6 +293,14 @@
   border-radius: 11px;
 }
 
+/* Groups the edit and delete buttons together */
+.project-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .project-card__menu {
   display: flex;
   align-items: center;
@@ -1559,6 +1567,10 @@
     align-self: flex-start;
   }
 
+  .project-workspace__header > .project-workspace__actions {
+    align-self: flex-start;
+  }
+
   .project-workspace__identity {
     align-items: flex-start;
   }
@@ -1625,6 +1637,10 @@
   }
 }
 
+/* -----------------------------------------
+   PROJECT CHAT ROW BUTTON STYLING
+   ----------------------------------------- */
+
 .project-chat-row {
   width: 100%;
   text-align: left;
@@ -1677,4 +1693,65 @@
 
 .project-chat-row:last-child {
   border-bottom: 0;
+}
+
+/* =========================================
+   PROJECT ACTION BUTTONS
+   ========================================= */
+
+/* Align Edit and Delete buttons in the workspace header */
+.project-workspace__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.project-workspace__actions .project-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  min-height: 40px;
+  box-sizing: border-box;
+  line-height: 1;
+}
+
+/* Delete button */
+.project-button--danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #f28b91;
+  border: 1px solid rgba(242, 139, 145, 0.25);
+  background: rgba(242, 139, 145, 0.07);
+}
+
+.project-button--danger:hover:not(:disabled) {
+  color: #ffadb2;
+  background: rgba(242, 139, 145, 0.13);
+}
+
+.project-button--danger:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Project card delete button */
+.project-card__delete {
+  color: #f28b91;
+}
+
+.project-card__delete:hover:not(:disabled) {
+  color: #ffadb2;
+  background: rgba(242, 139, 145, 0.1);
+}
+
+/* Responsive action buttons */
+@media (max-width: 640px) {
+  .project-workspace__actions {
+    flex-wrap: wrap;
+  }
 }

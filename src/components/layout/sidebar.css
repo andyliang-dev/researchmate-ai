@@ -1045,3 +1045,42 @@
     transition: none;
   }
 }
+
+
+/* ========================================
+   RESEARCHMATE AI â€” SIDEBAR
+   Theme: Cosmic Indigo
+   ==============================
+
+/* Delete project action in sidebar */
+.sidebar__project-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 27px;
+  height: 28px;
+  color: #f28b91;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast), background var(--transition-fast);
+}
+
+.sidebar__project-row:hover .sidebar__project-delete,
+.sidebar__project-delete:focus-visible {
+  opacity: 1;
+}
+
+.sidebar__project-delete:hover {
+  color: #ffadb2;
+  background: rgba(242, 139, 145, 0.1);
+}
+
+@media (max-width: 768px) {
+  .sidebar__project-delete {
+    opacity: 1;
+  }
+}
