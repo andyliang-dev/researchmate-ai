@@ -24,7 +24,6 @@ interface ChatConversationProps {
 }
 
 export function ChatConversation({
-  activeConversationId,
   conversationOpenVersion,
   messages,
   input,

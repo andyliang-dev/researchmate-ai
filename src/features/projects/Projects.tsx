@@ -4,7 +4,6 @@ import {
   FolderOpen,
   FolderPlus,
   Search,
-  Trash2,
   X,
 } from 'lucide-react'
 
