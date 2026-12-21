@@ -10,13 +10,10 @@
   margin: 0 auto;
   padding: 12px 0 64px;
   color: #eef0ff;
-  animation: documents-enter 0.35s ease both;
+  
 }
 
-@keyframes documents-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+
 
 /* HEADER */
 

@@ -1,10 +1,13 @@
+
 import { useState } from 'react'
+
 import {
   ArrowLeft,
   FileText,
   MessageSquare,
   NotebookPen,
   LayoutDashboard,
+  Trash2,
 } from 'lucide-react'
 
 import type { ResearchDocument } from '../documents/documents.types'
@@ -34,6 +37,11 @@ interface ProjectWorkspaceProps {
   onUpdateNotes: (
     notes: ResearchProject['notes'],
   ) => void
+
+  onCreateChat: (projectId: string) => void
+  onSelectChat: (chatId: string) => void
+  onDelete: () => void
+  deleting?: boolean
 }
 
 const tabs: {
@@ -72,6 +80,10 @@ export default function ProjectWorkspace({
   onRemoveDocument,
   onUpdateObjective,
   onUpdateNotes,
+  onCreateChat,
+  onSelectChat,
+  onDelete,
+  deleting = false,
 }: ProjectWorkspaceProps) {
   const [activeTab, setActiveTab] =
     useState<ProjectTab>('overview')
@@ -114,13 +126,25 @@ export default function ProjectWorkspace({
           </div>
         </div>
 
-        <button
-          type="button"
-          className="project-button project-button--secondary"
-          onClick={onEdit}
-        >
-          Edit project
-        </button>
+        <div className="project-workspace__actions">
+          <button
+            type="button"
+            className="project-button project-button--secondary"
+            onClick={onEdit}
+          >
+            Edit project
+          </button>
+
+          <button
+            type="button"
+            className="project-button project-button--danger"
+            onClick={onDelete}
+            disabled={deleting}
+          >
+            <Trash2 size={16} />
+            {deleting ? 'Deleting…' : 'Delete project'}
+          </button>
+        </div>
       </header>
 
       <div className="project-workspace__stats">
@@ -149,17 +173,21 @@ export default function ProjectWorkspace({
       >
         {tabs.map((tab) => {
           const Icon = tab.icon
+          const isActive = activeTab === tab.id
 
           return (
             <button
               key={tab.id}
               type="button"
               className="project-tab"
-              data-active={activeTab === tab.id}
-              aria-current={
-                activeTab === tab.id ? 'page' : undefined
-              }
+              data-active={isActive}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => setActiveTab(tab.id)}
+              style={
+                isActive
+                  ? { color: '#b5a7ff' }
+                  : undefined
+              }
             >
               <Icon size={16} />
               {tab.label}
@@ -189,7 +217,10 @@ export default function ProjectWorkspace({
 
         {activeTab === 'chats' && (
           <ProjectChats
+            projectId={project.id}
             conversations={project.conversations}
+            onCreateChat={onCreateChat}
+            onSelectChat={onSelectChat}
           />
         )}
 
@@ -203,3 +234,5 @@ export default function ProjectWorkspace({
     </div>
   )
 }
+
+

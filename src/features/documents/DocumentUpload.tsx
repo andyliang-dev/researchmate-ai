@@ -155,7 +155,7 @@ export function DocumentUpload({
 
         <div className="documents-upload-notice">
           <AlertCircle size={15} />
-          Files will be added to this browser session only. Cloud upload will be connected later.
+          PDFs are securely stored in your research library when you are signed in.
         </div>
 
         <div className="documents-modal__footer">

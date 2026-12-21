@@ -84,6 +84,7 @@ export interface ChatSession extends Conversation {
   createdAt: string
   selectedPapers: string[]
   messages: SerializableChatMessage[]
+  projectId?: string | null
 }
 
 /* -------------------------------------------------------------------------- */

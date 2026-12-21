@@ -1,5 +1,5 @@
-
 import { useEffect, useMemo, useState } from 'react'
+
 import {
   FolderOpen,
   FolderPlus,
@@ -8,8 +8,10 @@ import {
 } from 'lucide-react'
 
 import type { ResearchDocument } from '../documents/documents.types'
+import { useAuth } from '../auth/AuthContext'
 
 import { initialProjects } from './projects.data'
+
 import type {
   ProjectFormData,
   ResearchProject,
@@ -19,15 +21,34 @@ import ProjectCard from './ProjectCard'
 import ProjectModal from './ProjectModal'
 import ProjectWorkspace from './ProjectWorkspace'
 
+import {
+  listProjects,
+  createProject as createCloudProject,
+  updateProject as updateCloudProject,
+  addProjectDocument,
+  removeProjectDocument,
+  saveProjectNotes,
+  deleteProject as deleteCloudProject,
+} from '../../services'
+
 import './projects.css'
 
 const STORAGE_KEY = 'researchmate-projects'
 
 interface ProjectsProps {
   documents: ResearchDocument[]
+  selectedProjectId?: string | null
+  projectNavigationVersion?: number
+  openCreateRequest?: number
+  onCreateRequestHandled?: () => void
+  onCreateChat: (projectId: string) => void
+  onSelectChat: (chatId: string) => void
+  onClearSelectedProject?: () => void
+  onProjectCreated?: () => void
+  onDeleteProject?: (projectId: string) => Promise<void>
 }
 
-function loadProjects(): ResearchProject[] {
+function loadLocalProjects(): ResearchProject[] {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
 
@@ -43,30 +64,112 @@ function loadProjects(): ResearchProject[] {
   }
 }
 
-export default function Projects({ documents }: ProjectsProps) {
+export default function Projects({
+  documents,
+  selectedProjectId,
+  projectNavigationVersion = 0,
+  openCreateRequest = 0,
+  onCreateRequestHandled,
+  onCreateChat,
+  onSelectChat,
+  onClearSelectedProject,
+  onProjectCreated,
+  onDeleteProject,
+}: ProjectsProps) {
+  const { user, loading: authLoading } = useAuth()
+
   const [projects, setProjects] =
-    useState<ResearchProject[]>(loadProjects)
+    useState<ResearchProject[]>([])
+
+  const [dataLoading, setDataLoading] = useState(true)
+
+  const [error, setError] = useState<string | null>(null)
 
   const [activeProjectId, setActiveProjectId] =
     useState<string | null>(null)
 
   const [search, setSearch] = useState('')
 
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null)
+
   const [isModalOpen, setIsModalOpen] = useState(false)
 
   const [editingProject, setEditingProject] =
     useState<ResearchProject | null>(null)
 
+  // Keep the selected project synchronized with App.tsx.
   useEffect(() => {
+    setActiveProjectId(selectedProjectId ?? null)
+  }, [selectedProjectId])
+
+  // Handle create-project requests exactly once.
+  useEffect(() => {
+    if (openCreateRequest <= 0) return
+
+    setActiveProjectId(null)
+    setEditingProject(null)
+    setIsModalOpen(true)
+
+    onCreateRequestHandled?.()
+  }, [openCreateRequest, onCreateRequestHandled])
+
+  // Load projects whenever authentication or project navigation changes.
+  useEffect(() => {
+    if (authLoading) return
+
+    let cancelled = false
+
+    async function loadData() {
+      setDataLoading(true)
+      setError(null)
+
+      if (user) {
+        try {
+          const cloudProjects = await listProjects()
+
+          if (cancelled) return
+
+          setProjects(cloudProjects)
+        } catch (err) {
+          console.error('Failed to load projects:', err)
+
+          if (!cancelled) {
+            setError(
+              'Could not load your projects. Please try refreshing.',
+            )
+          }
+        }
+      } else {
+        if (!cancelled) {
+          setProjects(loadLocalProjects())
+        }
+      }
+
+      if (!cancelled) {
+        setDataLoading(false)
+      }
+    }
+
+    void loadData()
+
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id, authLoading, projectNavigationVersion])
+
+  // Save projects locally only when signed out.
+  useEffect(() => {
+    if (authLoading || dataLoading || user) return
+
     try {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify(projects),
       )
-    } catch (error) {
-      console.error('Failed to save projects:', error)
+    } catch (err) {
+      console.error('Failed to save projects:', err)
     }
-  }, [projects])
+  }, [projects, authLoading, dataLoading, user])
 
   const activeProject = projects.find(
     (project) => project.id === activeProjectId,
@@ -100,42 +203,91 @@ export default function Projects({ documents }: ProjectsProps) {
     setEditingProject(null)
   }
 
-  const handleSaveProject = (data: ProjectFormData) => {
-    const now = new Date().toISOString()
+  // Create or update a project.
+  const handleSaveProject = async (data: ProjectFormData) => {
+    try {
+      setError(null)
 
-    if (editingProject) {
-      setProjects((current) =>
-        current.map((project) =>
-          project.id === editingProject.id
-            ? {
-                ...project,
-                ...data,
-                updatedAt: now,
-              }
-            : project,
-        ),
-      )
-    } else {
-      const newProject: ResearchProject = {
-        id: `project-${Date.now()}`,
-        ...data,
-        documentIds: [],
-        conversations: [],
-        notes: [],
-        createdAt: now,
-        updatedAt: now,
+      if (editingProject) {
+        if (user) {
+          await updateCloudProject(editingProject.id, data)
+        }
+
+        setProjects((current) =>
+          current.map((project) =>
+            project.id === editingProject.id
+              ? {
+                  ...project,
+                  ...data,
+                  updatedAt: new Date().toISOString(),
+                }
+              : project,
+          ),
+        )
+      } else {
+        let newProject: ResearchProject
+
+        if (user) {
+          newProject = await createCloudProject(data)
+        } else {
+          const now = new Date().toISOString()
+
+          newProject = {
+            id: crypto.randomUUID(),
+            ...data,
+            documentIds: [],
+            conversations: [],
+            notes: [],
+            createdAt: now,
+            updatedAt: now,
+          }
+        }
+
+        setProjects((current) => [
+          newProject,
+          ...current,
+        ])
+
+        // Persist immediately when signed out.
+        if (!user) {
+          try {
+            const currentProjects = loadLocalProjects()
+
+            const updatedProjects = [
+              newProject,
+              ...currentProjects.filter(
+                (project) => project.id !== newProject.id,
+              ),
+            ]
+
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify(updatedProjects),
+            )
+          } catch (storageError) {
+            console.error(
+              'Failed to persist newly created project:',
+              storageError,
+            )
+          }
+        }
+
+        // Refresh the sidebar's independent project list.
+        onProjectCreated?.()
       }
 
-      setProjects((current) => [
-        newProject,
-        ...current,
-      ])
-    }
+      closeModal()
+    } catch (err) {
+      console.error('Failed to save project:', err)
 
-    closeModal()
+      setError(
+        'Could not save the project. Please try again.',
+      )
+    }
   }
 
-  const updateProject = (
+  // Update a project locally after a successful database operation.
+  const updateLocalProject = (
     projectId: string,
     updater: (project: ResearchProject) => ResearchProject,
   ) => {
@@ -151,54 +303,196 @@ export default function Projects({ documents }: ProjectsProps) {
     )
   }
 
-  const addDocument = (documentId: string) => {
+  // Add a document to the active project.
+  const addDocument = async (documentId: string) => {
     if (!activeProjectId) return
 
-    updateProject(activeProjectId, (project) => ({
-      ...project,
-      documentIds: project.documentIds.includes(documentId)
-        ? project.documentIds
-        : [...project.documentIds, documentId],
-    }))
+    const project = projects.find(
+      (item) => item.id === activeProjectId,
+    )
+
+    if (!project || project.documentIds.includes(documentId)) {
+      return
+    }
+
+    try {
+      setError(null)
+
+      if (user) {
+        await addProjectDocument(activeProjectId, documentId)
+      }
+
+      updateLocalProject(activeProjectId, (current) => ({
+        ...current,
+        documentIds: [
+          ...current.documentIds,
+          documentId,
+        ],
+      }))
+    } catch (err) {
+      console.error('Failed to add project document:', err)
+
+      setError(
+        'Could not add this document to the project.',
+      )
+    }
   }
 
-  const removeDocument = (documentId: string) => {
+  // Remove a document from the active project.
+  const removeDocument = async (documentId: string) => {
     if (!activeProjectId) return
 
-    updateProject(activeProjectId, (project) => ({
-      ...project,
-      documentIds: project.documentIds.filter(
-        (id) => id !== documentId,
-      ),
-    }))
+    try {
+      setError(null)
+
+      if (user) {
+        await removeProjectDocument(
+          activeProjectId,
+          documentId,
+        )
+      }
+
+      updateLocalProject(activeProjectId, (project) => ({
+        ...project,
+        documentIds: project.documentIds.filter(
+          (id) => id !== documentId,
+        ),
+      }))
+    } catch (err) {
+      console.error('Failed to remove project document:', err)
+
+      setError(
+        'Could not remove this document from the project.',
+      )
+    }
   }
 
-  const updateObjective = (objective: string) => {
+  // Update and persist the project objective.
+  const updateObjective = async (objective: string) => {
     if (!activeProjectId) return
 
-    updateProject(activeProjectId, (project) => ({
-      ...project,
-      objective,
-    }))
+    try {
+      setError(null)
+
+      if (user) {
+        await updateCloudProject(activeProjectId, {
+          objective,
+        })
+      }
+
+      updateLocalProject(activeProjectId, (project) => ({
+        ...project,
+        objective,
+      }))
+    } catch (err) {
+      console.error('Failed to update objective:', err)
+
+      setError('Could not save the project objective.')
+    }
   }
 
-  const updateNotes = (
+  // Save project notes.
+  const updateNotes = async (
     notes: ResearchProject['notes'],
   ) => {
     if (!activeProjectId) return
 
-    updateProject(activeProjectId, (project) => ({
-      ...project,
-      notes,
-    }))
+    try {
+      setError(null)
+
+      let updatedNotes = notes
+
+      if (user) {
+        updatedNotes = await saveProjectNotes(
+          activeProjectId,
+          notes,
+        )
+      }
+
+      updateLocalProject(activeProjectId, (project) => ({
+        ...project,
+        notes: updatedNotes,
+      }))
+    } catch (err) {
+      console.error('Failed to save project notes:', err)
+
+      setError('Could not save your notes. Please try again.')
+    }
+  }
+
+  const handleDeleteProject = async (project: ResearchProject) => {
+    const confirmed = window.confirm(
+      `Delete "${project.name}"? This will remove the project and its project associations. Your original documents will not be deleted.`,
+    )
+
+    if (!confirmed) return
+
+    try {
+      setError(null)
+      setDeletingProjectId(project.id)
+
+      if (onDeleteProject) {
+        await onDeleteProject(project.id)
+      } else if (user) {
+        await deleteCloudProject(project.id)
+      }
+
+      setProjects((current) =>
+        current.filter((item) => item.id !== project.id),
+      )
+
+      if (!user) {
+        const remaining = projects.filter(
+          (item) => item.id !== project.id,
+        )
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining))
+      }
+
+      if (activeProjectId === project.id) {
+        setActiveProjectId(null)
+        onClearSelectedProject?.()
+      }
+    } catch (err) {
+      console.error('Failed to delete project:', err)
+      setError('Could not delete the project. Please try again.')
+    } finally {
+      setDeletingProjectId(null)
+    }
   }
 
   const handleBack = () => {
     setActiveProjectId(null)
+    onClearSelectedProject?.()
+    setError(null)
+  }
+
+  if (authLoading || dataLoading) {
+    return (
+      <div className="projects-page">
+        <div className="projects-empty">
+          <p>Loading your research projects...</p>
+        </div>
+      </div>
+    )
   }
 
   return (
     <div className="projects-page">
+      {error && (
+        <div
+          role="alert"
+          style={{
+            padding: '12px 16px',
+            marginBottom: '20px',
+            borderRadius: '10px',
+            background: 'rgba(239, 68, 68, 0.1)',
+            color: '#fca5a5',
+          }}
+        >
+          {error}
+        </div>
+      )}
+
       {activeProject ? (
         <ProjectWorkspace
           project={activeProject}
@@ -209,6 +503,10 @@ export default function Projects({ documents }: ProjectsProps) {
           onRemoveDocument={removeDocument}
           onUpdateObjective={updateObjective}
           onUpdateNotes={updateNotes}
+          onCreateChat={onCreateChat}
+          onSelectChat={onSelectChat}
+          onDelete={() => handleDeleteProject(activeProject)}
+          deleting={deletingProjectId === activeProject.id}
         />
       ) : (
         <>
@@ -239,6 +537,7 @@ export default function Projects({ documents }: ProjectsProps) {
           <div className="projects-toolbar">
             <div className="projects-toolbar__summary">
               <strong>{projects.length}</strong>
+
               <span>
                 {projects.length === 1 ? 'project' : 'projects'}
               </span>
@@ -285,25 +584,11 @@ export default function Projects({ documents }: ProjectsProps) {
                       setActiveProjectId(project.id)
                     }
                     onEdit={() => openEditModal(project)}
+                    onDelete={() => handleDeleteProject(project)}
+                    deleting={deletingProjectId === project.id}
                   />
                 )
               })}
-
-              <button
-                type="button"
-                className="projects-create-card"
-                onClick={openCreateModal}
-              >
-                <div className="projects-create-card__icon">
-                  <FolderPlus size={21} />
-                </div>
-
-                <strong>Create a project</strong>
-
-                <span>
-                  Start organising a new research topic.
-                </span>
-              </button>
             </div>
           ) : (
             <div className="projects-empty">

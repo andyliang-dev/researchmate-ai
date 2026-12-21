@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from 'react'
 import {
   Check,
@@ -30,6 +29,13 @@ import type {
   DocumentView,
 } from './documents.types'
 
+import { useAuth } from '../auth/AuthContext'
+import {
+  uploadDocument,
+  updateDocument,
+  deleteDocument as deleteDocumentFromDatabase,
+} from '../../services'
+
 interface DocumentsProps {
   documents: ResearchDocument[]
   setDocuments: Dispatch<SetStateAction<ResearchDocument[]>>
@@ -39,6 +45,7 @@ export default function Documents({
   documents,
   setDocuments,
 }: DocumentsProps) {
+  const { user } = useAuth()
 
   const [search, setSearch] = useState('')
   const [view, setView] = useState<DocumentView>('grid')
@@ -54,6 +61,9 @@ export default function Documents({
   const [uploadOpen, setUploadOpen] = useState(false)
   const [activeDocument, setActiveDocument] =
     useState<ResearchDocument | null>(null)
+
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   const filteredDocuments = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -118,27 +128,51 @@ export default function Documents({
     )
   }
 
-  function addFiles(files: File[]) {
-    const newDocuments: ResearchDocument[] = files.map((file) => ({
-      id: `local-${crypto.randomUUID()}`,
-      title: file.name.replace(/\.pdf$/i, '').replace(/[-_]/g, ' '),
-      authors: [],
-      year: new Date().getFullYear(),
-      abstract: 'This document has been selected locally. Its contents have not been extracted yet.',
-      keywords: [],
-      fileName: file.name,
-      fileSize: file.size,
-      type: 'Other',
-      status: 'local',
-      addedAt: new Date().toISOString(),
-      pages: 0,
-      file,
-    }))
+  async function addFiles(files: File[]) {
+    setError('')
+    setBusy(true)
 
-    setDocuments((current) => [...newDocuments, ...current])
+    try {
+      if (user) {
+        const uploaded: ResearchDocument[] = []
+
+        for (const file of files) {
+          uploaded.push(await uploadDocument(file))
+        }
+
+        setDocuments((current) => [...uploaded, ...current])
+      } else {
+        const newDocuments: ResearchDocument[] = files.map((file) => ({
+          id: `local-${crypto.randomUUID()}`,
+          title: file.name.replace(/\.pdf$/i, '').replace(/[-_]/g, ' '),
+          authors: [],
+          year: new Date().getFullYear(),
+          abstract: 'This document has been selected locally. Its contents have not been extracted yet.',
+          keywords: [],
+          fileName: file.name,
+          fileSize: file.size,
+          type: 'Other',
+          status: 'local',
+          addedAt: new Date().toISOString(),
+          pages: 0,
+          file,
+        }))
+
+        setDocuments((current) => [...newDocuments, ...current])
+      }
+    } catch (err) {
+      console.error('Document upload failed:', err)
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'One or more documents could not be uploaded.',
+      )
+    } finally {
+      setBusy(false)
+    }
   }
 
-  function renameDocument(document: ResearchDocument) {
+  async function renameDocument(document: ResearchDocument) {
     const nextTitle = window.prompt(
       'Enter a new document title:',
       document.title,
@@ -149,36 +183,60 @@ export default function Documents({
     const trimmedTitle = nextTitle.trim()
     if (!trimmedTitle) return
 
-    setDocuments((current) =>
-      current.map((item) =>
-        item.id === document.id
-          ? { ...item, title: trimmedTitle }
-          : item,
-      ),
-    )
+    try {
+      if (user && !document.id.startsWith('local-')) {
+        await updateDocument(document.id, { title: trimmedTitle })
+      }
+
+      setDocuments((current) =>
+        current.map((item) =>
+          item.id === document.id
+            ? { ...item, title: trimmedTitle }
+            : item,
+        ),
+      )
+
+      if (activeDocument?.id === document.id) {
+        setActiveDocument((current) =>
+          current ? { ...current, title: trimmedTitle } : null,
+        )
+      }
+    } catch (err) {
+      console.error('Document rename failed:', err)
+      setError(err instanceof Error ? err.message : 'Could not rename document.')
+    }
   }
 
-  function deleteDocument(document: ResearchDocument) {
+  async function deleteDocument(document: ResearchDocument) {
     const confirmed = window.confirm(
       `Delete "${document.title}" from your document library?`,
     )
 
     if (!confirmed) return
 
-    setDocuments((current) =>
-      current.filter((item) => item.id !== document.id),
-    )
+    try {
+      if (user && !document.id.startsWith('local-')) {
+        await deleteDocumentFromDatabase(document.id)
+      }
 
-    setSelectedIds((current) =>
-      current.filter((id) => id !== document.id),
-    )
+      setDocuments((current) =>
+        current.filter((item) => item.id !== document.id),
+      )
 
-    if (activeDocument?.id === document.id) {
-      setActiveDocument(null)
+      setSelectedIds((current) =>
+        current.filter((id) => id !== document.id),
+      )
+
+      if (activeDocument?.id === document.id) {
+        setActiveDocument(null)
+      }
+    } catch (err) {
+      console.error('Document deletion failed:', err)
+      setError(err instanceof Error ? err.message : 'Could not delete document.')
     }
   }
 
-  function deleteSelected() {
+  async function deleteSelected() {
     if (!selectedIds.length) return
 
     const confirmed = window.confirm(
@@ -187,10 +245,37 @@ export default function Documents({
 
     if (!confirmed) return
 
-    setDocuments((current) =>
-      current.filter((document) => !selectedIds.includes(document.id)),
-    )
-    setSelectedIds([])
+    setBusy(true)
+    setError('')
+
+    try {
+      const selectedDocuments = documents.filter((document) =>
+        selectedIds.includes(document.id),
+      )
+
+      if (user) {
+        for (const document of selectedDocuments) {
+          if (!document.id.startsWith('local-')) {
+            await deleteDocumentFromDatabase(document.id)
+          }
+        }
+      }
+
+      setDocuments((current) =>
+        current.filter((document) => !selectedIds.includes(document.id)),
+      )
+
+      if (activeDocument && selectedIds.includes(activeDocument.id)) {
+        setActiveDocument(null)
+      }
+
+      setSelectedIds([])
+    } catch (err) {
+      console.error('Bulk document deletion failed:', err)
+      setError(err instanceof Error ? err.message : 'Could not delete selected documents.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const allVisibleSelected =
@@ -216,7 +301,11 @@ export default function Documents({
           {selectedIds.length > 0 && (
             <div className="documents-selection">
               <span>{selectedIds.length} selected</span>
-              <button onClick={deleteSelected} className="documents-selection__delete">
+              <button
+                onClick={deleteSelected}
+                className="documents-selection__delete"
+                disabled={busy}
+              >
                 <Trash2 size={15} />
                 Delete
               </button>
@@ -230,6 +319,21 @@ export default function Documents({
             </div>
           )}
         </div>
+
+        {error && (
+          <div
+            role="alert"
+            style={{
+              padding: '12px 16px',
+              marginBottom: 16,
+              borderRadius: 8,
+              color: 'var(--color-error)',
+              background: 'var(--color-error-subtle)',
+            }}
+          >
+            {error}
+          </div>
+        )}
 
         <DocumentToolbar
           search={search}
@@ -325,6 +429,15 @@ export default function Documents({
         document={activeDocument}
         onClose={() => setActiveDocument(null)}
       />
+
+      {busy && (
+        <div
+          role="status"
+          style={{ padding: '8px 0', color: 'var(--color-text-secondary)' }}
+        >
+          Processing documents...
+        </div>
+      )}
     </main>
   )
 }
