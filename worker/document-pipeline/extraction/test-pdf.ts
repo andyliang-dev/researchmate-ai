@@ -1,6 +1,7 @@
 
 import { readFile } from 'node:fs/promises'
 import { extractPdf } from './pdf'
+import { cleanExtractedPages } from '../preprocessing/clean-text'
 
 async function main() {
   const filePath = process.argv[2]
@@ -11,12 +12,13 @@ async function main() {
 
   const file = await readFile(filePath)
 
-  const result = await extractPdf(new Uint8Array(file))
+  const extracted = await extractPdf(new Uint8Array(file))
+  const cleaned = cleanExtractedPages(extracted.pages)
 
-  console.log('Total pages:', result.totalPages)
+  console.log('Total pages:', cleaned.totalPages)
 
-  for (const page of result.pages) {
-    console.log(`\n========== PAGE ${page.pageNumber} ==========\n`)
+  for (const page of cleaned.pages) {
+    console.log(`\n========== CLEANED PAGE ${page.pageNumber} ==========\n`)
     console.log(page.content)
   }
 }
