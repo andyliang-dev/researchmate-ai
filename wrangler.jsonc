@@ -1,3 +1,4 @@
+
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "researchmate-ai",
@@ -6,13 +7,16 @@
 
   "previews": {},
 
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  },
+
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-
-  
 
   "observability": {
     "enabled": true
