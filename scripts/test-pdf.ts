@@ -1,7 +1,7 @@
 
 import { readFile } from 'node:fs/promises'
-import { extractPdf } from './pdf'
-import { cleanExtractedPages } from '../preprocessing/clean-text'
+import { extractPdf } from '../worker/document-pipeline/extraction/pdf'
+import { cleanExtractedPages } from '../worker/document-pipeline/preprocessing/clean-text'
 
 async function main() {
   const filePath = process.argv[2]
