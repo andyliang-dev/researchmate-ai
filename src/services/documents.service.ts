@@ -1,3 +1,4 @@
+
 import { supabase } from '../lib/supabase'
 
 import type {
@@ -65,7 +66,7 @@ export async function listDocuments(): Promise<ResearchDocument[]> {
   return (data as DocumentRow[]).map(toResearchDocument)
 }
 
-// Upload a PDF to Supabase Storage and create its database record.
+// Upload a PDF and enqueue its background ingestion.
 export async function uploadDocument(
   file: File,
 ): Promise<ResearchDocument> {
@@ -79,11 +80,10 @@ export async function uploadDocument(
   }
 
   const id = crypto.randomUUID()
-
   const safeName = file.name.replace(/[^\w.\-]+/g, '_')
-
   const storagePath = `${userId}/${id}/${safeName}`
 
+  // 1. Upload PDF to private Supabase Storage.
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)
     .upload(storagePath, file, {
@@ -98,6 +98,7 @@ export async function uploadDocument(
     .replace(/[-_]/g, ' ')
     .trim()
 
+  // 2. Create document record as processing.
   const { data, error } = await supabase
     .from('documents')
     .insert({
@@ -112,13 +113,13 @@ export async function uploadDocument(
       file_size: file.size,
       storage_path: storagePath,
       document_type: 'Other',
-      status: 'ready',
+      status: 'processing',
       pages: 0,
     })
     .select('*')
     .single()
 
-  // Roll back the storage upload if database insertion fails.
+  // Roll back Storage upload if database insertion fails.
   if (error) {
     await supabase.storage
       .from(BUCKET)
@@ -127,6 +128,38 @@ export async function uploadDocument(
     throw error
   }
 
+  // 3. Retrieve the user's access token.
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession()
+
+  if (sessionError || !session) {
+    throw new Error('Could not retrieve your authentication session.')
+  }
+
+  // 4. Send ingestion request to Cloudflare Worker.
+  const response = await fetch(
+    `/api/documents/${id}/ingest`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    },
+  )
+
+  if (!response.ok) {
+    const result = await response.json().catch(() => null) as
+      | { error?: string }
+      | null
+
+    throw new Error(
+      result?.error ?? 'Failed to queue document ingestion.',
+    )
+  }
+
+  // 5. Return immediately. Background processing continues.
   return toResearchDocument(data as DocumentRow)
 }
 
