@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+
+import { useEffect, useMemo, useState } from 'react'
 import {
   Check,
   FileText,
@@ -34,6 +35,7 @@ import {
   uploadDocument,
   updateDocument,
   deleteDocument as deleteDocumentFromDatabase,
+  listDocuments,
 } from '../../services'
 
 interface DocumentsProps {
@@ -64,6 +66,99 @@ export default function Documents({
 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  // Check whether any documents still need ingestion.
+  const hasProcessingDocuments = documents.some(
+    document => document.status === 'processing',
+  )
+
+  // Automatically refresh document statuses from Supabase.
+  useEffect(() => {
+    if (!user || !hasProcessingDocuments) return
+
+    let cancelled = false
+    let inFlight = false
+
+    async function refreshDocumentStatuses() {
+      if (inFlight || cancelled) return
+
+      inFlight = true
+
+      try {
+        const latestDocuments = await listDocuments()
+
+        if (cancelled) return
+
+        const latestById = new Map(
+          latestDocuments.map(document => [
+            document.id,
+            document,
+          ]),
+        )
+
+        setDocuments(current =>
+          current.map(document => {
+            const latest = latestById.get(document.id)
+
+            if (
+              !latest ||
+              (
+                latest.status === document.status &&
+                latest.pages === document.pages
+              )
+            ) {
+              return document
+            }
+
+            return {
+              ...document,
+              status: latest.status,
+              pages: latest.pages,
+            }
+          }),
+        )
+
+        setActiveDocument(current => {
+          if (!current) return null
+
+          const latest = latestById.get(current.id)
+
+          if (
+            !latest ||
+            (
+              latest.status === current.status &&
+              latest.pages === current.pages
+            )
+          ) {
+            return current
+          }
+
+          return {
+            ...current,
+            status: latest.status,
+            pages: latest.pages,
+          }
+        })
+      } catch (err) {
+        console.error('Failed to refresh document statuses:', err)
+      } finally {
+        inFlight = false
+      }
+    }
+
+    // Check immediately, then every three seconds.
+    void refreshDocumentStatuses()
+
+    const interval = window.setInterval(
+      refreshDocumentStatuses,
+      3000,
+    )
+
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+    }
+  }, [user?.id, hasProcessingDocuments, setDocuments])
 
   const filteredDocuments = useMemo(() => {
     const query = search.trim().toLowerCase()
